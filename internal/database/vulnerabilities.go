@@ -138,19 +138,39 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 		}
 	}
 	var args sqlArgs
-	where, err := filter.conditions(&args)
+	workloadWhere := and(filter.workloadConditions(&args))
+	findingConditions, err := filter.findingConditions(&args)
 	if err != nil {
 		return VulnerabilityList{}, err
 	}
+	findingWhere := and(findingConditions)
 	rank := severityRank("f.severity")
 	grouped := `WITH grouped AS (
 		SELECT f.vulnerability_id AS id,
-			CASE max(` + rank + `) WHEN 4 THEN 'CRITICAL' WHEN 3 THEN 'HIGH'
-				WHEN 2 THEN 'MEDIUM' WHEN 1 THEN 'LOW' ELSE 'UNKNOWN' END AS severity,
+			` + maxVulnerabilitySeverity(rank) + ` AS severity,
 			count(*) AS findings, count(DISTINCT (w.environment, w.team, w.name)) AS workloads
-		FROM ` + findingsFrom + ` WHERE ` + and(where) + `
+		FROM ` + findingsFrom + ` WHERE ` + workloadWhere + ` AND ` + findingWhere + `
 		GROUP BY f.vulnerability_id
 	) `
+	pageGrouped := grouped
+	if filter.Suppressed == SuppressedInclude {
+		pageGrouped = `WITH selected_images AS (
+			SELECT w.image_id, count(*) AS workloads FROM workloads w
+			WHERE ` + workloadWhere + ` GROUP BY w.image_id
+		), per_image AS (
+			SELECT f.vulnerability_id AS id, si.workloads,
+				max(` + rank + `) AS severity_rank, count(*) AS findings
+			FROM selected_images si
+			JOIN images i ON i.id = si.image_id
+			JOIN findings f ON f.image_id = si.image_id
+			WHERE ` + findingWhere + `
+			GROUP BY si.image_id, f.vulnerability_id, si.workloads
+		), grouped AS (
+			SELECT id, ` + maxVulnerabilitySeverity("severity_rank") + ` AS severity,
+				sum(findings * workloads)::bigint AS findings, sum(workloads)::bigint AS workloads
+			FROM per_image GROUP BY id
+		) `
+	}
 	tx, err := db.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return VulnerabilityList{}, fmt.Errorf("beginning transaction: %w", err)
@@ -171,7 +191,7 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 	if page.Token != "" {
 		seek = searchOrder.seek(cursor.values(order), &args, page.Direction == PageBackward, false)
 	}
-	rows, err := tx.Query(ctx, grouped+`SELECT id, severity, findings, workloads FROM grouped WHERE `+seek+
+	rows, err := tx.Query(ctx, pageGrouped+`SELECT id, severity, findings, workloads FROM grouped WHERE `+seek+
 		` ORDER BY `+searchOrder.sql(page.Direction == PageBackward)+` LIMIT `+args.add(page.limit()+1), args...)
 	if err != nil {
 		return VulnerabilityList{}, fmt.Errorf("listing vulnerabilities: %w", err)
@@ -217,6 +237,11 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 		result.NextPageToken = result.Cursors[len(result.Cursors)-1]
 	}
 	return result, nil
+}
+
+func maxVulnerabilitySeverity(rank string) string {
+	return `CASE max(` + rank + `) WHEN 4 THEN 'CRITICAL' WHEN 3 THEN 'HIGH'
+		WHEN 2 THEN 'MEDIUM' WHEN 1 THEN 'LOW' ELSE 'UNKNOWN' END`
 }
 
 func newVulnerabilityCursor(v VulnerabilitySummary, binding string, order VulnerabilityOrder) vulnerabilityCursor {

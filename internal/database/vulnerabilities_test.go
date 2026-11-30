@@ -128,6 +128,48 @@ func TestListVulnerabilitiesBidirectionalPagination(t *testing.T) {
 	}
 }
 
+func TestListVulnerabilitiesIncludeSharedImages(t *testing.T) {
+	db := newVulnerabilityFixture(t)
+	exec(t, db, `
+		INSERT INTO workloads (environment, team, name, image_reference, resolve_error)
+		VALUES ('e1', 'a', 'unresolved', 'repo/unresolved', 'no image');
+	`)
+	filter := database.FindingFilter{
+		Teams: []string{"a"},
+		Selector: &database.WorkloadSelector{Workloads: []database.WorkloadRef{
+			{Environment: "e1", Team: "a", Name: "app"},
+			{Environment: "e1", Team: "a", Name: "worker"},
+			{Environment: "e1", Team: "a", Name: "unresolved"},
+			{Environment: "e1", Team: "b", Name: "app"},
+			{Environment: "e2", Team: "a", Name: "app"},
+		}},
+	}
+	order := database.VulnerabilityOrder{Field: database.VulnerabilityOrderWorkloads, Direction: database.FindingOrderDESC}
+	want, err := db.ListVulnerabilities(t.Context(), filter, database.Page{}, order)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(t, db, `
+		INSERT INTO suppressions (team, environment, workload, image_name, package_key, vulnerability_id, state, detail, updated_by)
+		VALUES ('a', 'e1', 'app', 'repo/app', 'pkg:npm/d', 'D', 'accepted_risk', 'assessed', 'user');
+	`)
+	filter.Suppressed = database.SuppressedInclude
+	all, err := db.ListVulnerabilities(t.Context(), filter, database.Page{}, order)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(all.Vulnerabilities, want.Vulnerabilities) || all.TotalCount != want.TotalCount {
+		t.Fatalf("got %+v, want rows and total from %+v", all, want)
+	}
+	assertBidirectionalPages(t, want.Vulnerabilities, all.Cursors, func(page database.Page) ([]database.VulnerabilitySummary, []string, string, database.PageInfo, error) {
+		list, err := db.ListVulnerabilities(t.Context(), filter, page, order)
+		if err == nil && list.TotalCount != want.TotalCount {
+			t.Fatalf("page changed total: %+v", list)
+		}
+		return list.Vulnerabilities, list.Cursors, list.NextPageToken, list.PageInfo, err
+	})
+}
+
 func TestListVulnerabilitiesFiltersAndCounts(t *testing.T) {
 	db := newVulnerabilityFixture(t)
 	exec(t, db, `
@@ -155,6 +197,8 @@ func TestListVulnerabilitiesFiltersAndCounts(t *testing.T) {
 		{"KEV", database.FindingFilter{OnlyKnownExploited: true}, []database.VulnerabilitySummary{b}},
 		{"fix", database.FindingFilter{HasFix: true}, []database.VulnerabilitySummary{summary(v0s.SeverityHigh, 3, 2), e}},
 		{"include assessments", database.FindingFilter{VulnerabilityIDs: []string{"D"}, Suppressed: database.SuppressedInclude}, []database.VulnerabilitySummary{summary(v0s.SeverityHigh, 8, 4)}},
+		{"include filtered by image and finding", database.FindingFilter{ImageDigest: "b", VulnerabilityIDs: []string{"GHSA-D"}, Severities: []v0s.Severity{v0s.SeverityUnknown}, Suppressed: database.SuppressedInclude}, []database.VulnerabilitySummary{summary(v0s.SeverityUnknown, 2, 2)}},
+		{"include empty selector", database.FindingFilter{Selector: &database.WorkloadSelector{}, Suppressed: database.SuppressedInclude}, nil},
 		{"only assessments", database.FindingFilter{Suppressed: database.SuppressedOnly}, []database.VulnerabilitySummary{summary(v0s.SeverityHigh, 1, 1)}},
 		{"low before grouping", database.FindingFilter{Severities: []v0s.Severity{v0s.SeverityLow}}, []database.VulnerabilitySummary{c, summary(v0s.SeverityLow, 2, 2)}},
 		{"unknown before grouping", database.FindingFilter{Severities: []v0s.Severity{v0s.SeverityUnknown}}, []database.VulnerabilitySummary{a, summary(v0s.SeverityUnknown, 2, 2)}},

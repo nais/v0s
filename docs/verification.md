@@ -121,6 +121,14 @@ never a production instance. Results measure the database method, not network
 transport or API inventory filtering, and do not establish production-scale
 latency without representative data and resource limits.
 
+For INCLUDE, the page query counts selected workloads per image and aggregates
+matching findings per image and CVE before combining them. Per-image finding
+counts are weighted by the number of selected workloads using the image; each
+such workload contributes once to the affected-workload count for that CVE.
+The exact total and opposite-side PageInfo probe still use the occurrence query.
+EXCLUDE and ONLY also use the occurrence query for the page because suppression
+can differ between workloads sharing an image.
+
 Before adding consumers:
 
 - Verify the chart's required Fasit features are deployed, especially `nais-api`,
