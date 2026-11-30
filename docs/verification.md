@@ -96,6 +96,31 @@ suppression counts, not counts within each requested scope. Compare identical
 fixtures and scopes before and after a change; a faster tenant-wide query with
 no suppressions does not establish a general improvement.
 
+For the global CVE listing, including exact totals and PageInfo:
+
+```sh
+mise exec -- go test ./internal/database -run '^$' \
+  -bench '^BenchmarkListVulnerabilities$' -benchtime=3x -count=3 -v
+
+mise exec -- go test ./internal/database -run '^$' \
+  -bench '^BenchmarkListVulnerabilitiesPlans$' -benchtime=1x -count=1 -v
+```
+
+This synthetic fixture uses an explicit 5,000-workload selector, 3,200 shared
+images, 2,000 CVEs with severity ties and UNKNOWN, and 500 suppressions.
+The two sizes contain 128,000/1,280,000 findings and 200,000/2,000,000 workload
+occurrences. It measures first, next and previous pages of 20, with INCLUDE
+and severity DESC. Each result reports pool acquisition time and separate
+count/page/probe timings, including row consumption. The fixture is vacuumed
+and analyzed before measuring to avoid asynchronous autovacuum changing the
+visibility map between runs. The separate Plans benchmark logs
+`EXPLAIN (ANALYZE, BUFFERS)` for each executed phase after the timed loop;
+this profiling overhead is excluded from the benchmark timings. Each statement has a
+120-second timeout. Run sequentially against an isolated local database,
+never a production instance. Results measure the database method, not network
+transport or API inventory filtering, and do not establish production-scale
+latency without representative data and resource limits.
+
 Before adding consumers:
 
 - Verify the chart's required Fasit features are deployed, especially `nais-api`,
