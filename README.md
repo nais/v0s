@@ -339,6 +339,36 @@ grpcurl -plaintext -d '{
 }' localhost:50051 v0s.v1.VulnerabilityService/ListFindings
 ```
 
+#### Live workload selection
+
+`ListFindings` and `ListVulnerabilities` accept an optional
+`workload_selection_key`. Without it, strict mode binds the cursor to the
+exact normalized workload selector as before. With it, live mode binds to the
+key, normalized finding filter (including explicit scope), and presentation
+order instead of the selector members. Changing any of these or switching
+modes invalidates the cursor; restart without a token. Page size and traversal
+direction are not bound in either mode.
+
+The key is case-sensitive and must match `[A-Za-z0-9._-]{1,128}` (ASCII).
+An explicitly empty or invalid key, or a key without an explicit
+`workload_selector`, returns `InvalidArgument`. A present-empty selector
+matches no workloads. The key is not authorization: the consumer must derive
+it server-side from normalized logical selection criteria and effective
+authorization scope. Never accept a key override from an external client,
+or derive it from inventory results, image references, or digests.
+Reauthorize and rebuild the selector on every call.
+
+All rows, totals, facets, and PageInfo use the current selector in one
+read-only repeatable-read snapshot per request. Cursor values remain exclusive
+seek boundaries even if the boundary row disappears or its sort value changes.
+Across requests, changes to workloads, findings, or aggregate sort values can
+cause rows to be skipped or returned again.
+
+Older servers can silently ignore this optional protobuf field. Wait for the
+new client release and ensure all reachable v0s servers support live selection
+before enabling it in a consumer. Cursor encoding and strict compatibility are
+unchanged; switching to live requires a new cursor chain.
+
 #### nais/api integration example
 
 nais/api currently wraps the v0s token in its selection-bound `pageCursor`.
@@ -377,6 +407,36 @@ if resp.GetPageInfo() == nil || len(resp.GetCursors()) != len(resp.GetVulnerabil
     return nil, fmt.Errorf("v0s bidirectional pagination is not available")
 }
 ```
+
+For live selection, replace the strict fingerprint above. After authorizing
+the current request, build `criteria` from the normalized effective scope,
+metadata predicates and effective authorization scope. `canonicalCriteria`
+is a deterministic encoding of those criteria (sort and deduplicate set-valued
+criteria first). Build `selector` independently from the currently authorized
+inventory; if no workloads match, send a non-nil empty selector.
+
+```go
+digest := sha256.Sum256(canonicalCriteria)
+key := "v1." + base64.RawURLEncoding.EncodeToString(digest[:])
+logicalRequest := &protoapi.ListVulnerabilitiesRequest{
+    Filter: filter, OrderBy: order, WorkloadSelectionKey: &key,
+}
+data, err := (proto.MarshalOptions{Deterministic: true}).Marshal(logicalRequest)
+if err != nil {
+    return nil, fmt.Errorf("encode logical vulnerability selection: %w", err)
+}
+selection := selectionKey("vulnerability-overview/live/v1", string(data))
+request := logicalRequest
+request.WorkloadSelector = selector
+```
+
+Validate the incoming wrapper's `Selection` against this new domain before
+setting the page fields and issuing the RPC. Old strict wrappers fail this
+check and must restart; never rewrite their backend token. New live wrappers
+still pass the decoded backend token through unchanged. Use a separate
+operation domain for findings. The live fingerprint does not include selector
+members or images; backend flags still describe the backend selection, not any
+stricter API-side inventory post-filter.
 
 Compute/validate `selection` **before** adding pagination parameters: direction,
 size and token must not enter the API wrapper's selection fingerprint. Thus

@@ -324,6 +324,15 @@ message ListFindingsRequest {
   // BACKWARD: exclusive before the same row cursor, or last page without a token.
   // Returned rows always retain order_by presentation. Defaults to FORWARD.
   PageDirection page_direction = 6;
+  // Opt into live selection: bind cursors to this logical selection key
+  // instead of the current workload_selector members. Requires an explicit
+  // workload_selector (empty means no workloads). The key must match
+  // [A-Za-z0-9._-]{1,128}. Omit it for strict selection binding.
+  // Compute it server-side from normalized criteria and effective authorization
+  // scope, not from inventory results. It does not grant authorization; send a
+  // newly authorized selector on every call. Restart without a cursor when
+  // changing keys or modes. Older servers may ignore this field.
+  optional string workload_selection_key = 7;
 }
 
 message FindingOrderBy {
@@ -383,6 +392,8 @@ message ListVulnerabilitiesRequest {
   WorkloadSelector workload_selector = 5;
   // Same exclusive traversal and no-token first/last semantics as ListFindings.
   PageDirection page_direction = 6;
+  // Same optional live selection contract as ListFindingsRequest.
+  optional string workload_selection_key = 7;
 }
 
 message VulnerabilityOrderBy {

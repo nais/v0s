@@ -124,7 +124,7 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 	if err != nil {
 		return VulnerabilityList{}, err
 	}
-	binding, err := queryBinding(filter, order)
+	binding, err := findingListBinding(filter, order, page.WorkloadSelectionKey)
 	if err != nil {
 		return VulnerabilityList{}, err
 	}

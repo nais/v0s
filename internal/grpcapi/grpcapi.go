@@ -156,6 +156,7 @@ func (s *Server) ListFindings(ctx context.Context, req *v0sv1.ListFindingsReques
 	if err != nil {
 		return nil, err
 	}
+	p.WorkloadSelectionKey = req.WorkloadSelectionKey
 	found, err := s.db.ListFindings(ctx, filter, p, order)
 	if err != nil {
 		return nil, s.toStatus(ctx, err)

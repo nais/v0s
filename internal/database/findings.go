@@ -34,9 +34,10 @@ const (
 // by default, or before it with PageBackward; an empty token selects the
 // first/last page. Size defaults to 100 and is capped at 1000.
 type Page struct {
-	Size      int
-	Token     string
-	Direction PageDirection
+	Size                 int
+	Token                string
+	Direction            PageDirection
+	WorkloadSelectionKey *string
 }
 
 func (p Page) limit() int {
@@ -256,7 +257,7 @@ func (db *DB) ListFindings(ctx context.Context, filter FindingFilter, page Page,
 	if err != nil {
 		return FindingList{}, err
 	}
-	binding, err := findingBinding(filter, order)
+	binding, err := findingListBinding(filter, order, page.WorkloadSelectionKey)
 	if err != nil {
 		return FindingList{}, err
 	}

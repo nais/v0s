@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -95,8 +96,25 @@ func normalizeUnscopedFindingFilter(f FindingFilter) (FindingFilter, error) {
 	return normalizeFindingFilter(f)
 }
 
-func findingBinding(filter FindingFilter, order FindingOrder) (string, error) {
-	return queryBinding(filter, order)
+var workloadSelectionKeyPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+
+func findingListBinding(filter FindingFilter, order any, key *string) (string, error) {
+	if key == nil {
+		return queryBinding(filter, order)
+	}
+	if !workloadSelectionKeyPattern.MatchString(*key) {
+		return "", fmt.Errorf("workload_selection_key must match [A-Za-z0-9._-]{1,128}: %w", ErrInvalid)
+	}
+	if filter.Selector == nil {
+		return "", fmt.Errorf("workload_selection_key requires an explicit workload_selector: %w", ErrInvalid)
+	}
+	bindingFilter := filter
+	bindingFilter.Selector = nil
+	return queryBinding(struct {
+		Mode   string
+		Key    string
+		Filter FindingFilter
+	}{"live-selection", *key, bindingFilter}, order)
 }
 
 func queryBinding(filter any, order any) (string, error) {

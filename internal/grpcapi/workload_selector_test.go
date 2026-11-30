@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 func workloadSelectorClient(t *testing.T) v0sv1.VulnerabilityServiceClient {
@@ -296,6 +297,133 @@ func TestWorkloadSelectorGRPCCursorsAndValidation(t *testing.T) {
 				if _, err := client.CountFindings(t.Context(), &v0sv1.CountFindingsRequest{WorkloadSelector: invalid, GroupBy: v0sv1.CountFindingsRequest_GROUP_BY_TEAM}); status.Code(err) != codes.InvalidArgument {
 					t.Errorf("invalid selector count: %v", err)
 				}
+			}
+		})
+	}
+}
+
+func TestLiveWorkloadSelectorOverGRPC(t *testing.T) {
+	client := serveVulnerabilities(t, newServer(t, `
+		INSERT INTO vulnerabilities (id, db_version) VALUES ('CVE-2', now()), ('CVE-3', now());
+		INSERT INTO images (name, digest) VALUES ('repo/boundary', 'b'), ('repo/new', 'c');
+		INSERT INTO workloads (environment, team, name, image_reference, image_id)
+		SELECT 'prod', 'team', 'boundary', 'repo/boundary:1', id FROM images WHERE digest='b'
+		UNION ALL SELECT 'stage', 'team', 'new', 'repo/new:1', id FROM images WHERE digest='c';
+		INSERT INTO findings (image_id, vulnerability_id, purl, package_key, installed_version, status, severity)
+		SELECT id, CASE digest WHEN 'b' THEN 'CVE-2' ELSE 'CVE-3' END,
+			'pkg:npm/test@1', 'pkg:npm/test', '1', 'affected', 'HIGH'
+		FROM images WHERE digest IN ('b', 'c');
+	`))
+	initial := &v0sv1.WorkloadSelector{Workloads: []*v0sv1.WorkloadRef{
+		{Environment: "prod", Team: "team", Name: "boundary"},
+	}}
+	current := &v0sv1.WorkloadSelector{Workloads: []*v0sv1.WorkloadRef{
+		{Environment: "dev", Team: "team", Name: "app"},
+		{Environment: "stage", Team: "team", Name: "new"},
+	}}
+	type request struct {
+		key      *string
+		selector *v0sv1.WorkloadSelector
+		filter   *v0sv1.FindingFilter
+		token    string
+		backward bool
+		reorder  bool
+	}
+	direction := func(r request) v0sv1.PageDirection {
+		if r.backward {
+			return v0sv1.PageDirection_PAGE_DIRECTION_BACKWARD
+		}
+		return v0sv1.PageDirection_PAGE_DIRECTION_UNSPECIFIED
+	}
+	type result struct {
+		ids, cursors   []string
+		total          int64
+		previous, next bool
+	}
+	for _, tt := range []struct {
+		name string
+		list func(request) (result, error)
+	}{
+		{"findings", func(r request) (result, error) {
+			req := &v0sv1.ListFindingsRequest{WorkloadSelectionKey: r.key, WorkloadSelector: r.selector,
+				Filter: r.filter, PageToken: r.token, PageSize: 1, PageDirection: direction(r)}
+			if r.reorder {
+				req.OrderBy = &v0sv1.FindingOrderBy{Field: v0sv1.FindingOrderBy_FIELD_VULNERABILITY_ID, Direction: v0sv1.FindingOrderBy_DIRECTION_DESC}
+			}
+			resp, err := client.ListFindings(t.Context(), req)
+			out := result{cursors: resp.GetCursors(), previous: resp.GetPageInfo().GetHasPreviousPage(), next: resp.GetPageInfo().GetHasNextPage()}
+			for _, row := range resp.GetFindings() {
+				out.ids = append(out.ids, row.GetVulnerabilityId())
+			}
+			for _, count := range resp.GetPackageTypeCounts() {
+				out.total += count.GetCount()
+			}
+			return out, err
+		}},
+		{"vulnerabilities", func(r request) (result, error) {
+			req := &v0sv1.ListVulnerabilitiesRequest{WorkloadSelectionKey: r.key, WorkloadSelector: r.selector,
+				Filter: r.filter, PageToken: r.token, PageSize: 1, PageDirection: direction(r)}
+			if r.reorder {
+				req.OrderBy = &v0sv1.VulnerabilityOrderBy{Field: v0sv1.VulnerabilityOrderBy_FIELD_VULNERABILITY_ID, Direction: v0sv1.VulnerabilityOrderBy_DIRECTION_DESC}
+			}
+			resp, err := client.ListVulnerabilities(t.Context(), req)
+			out := result{cursors: resp.GetCursors(), total: resp.GetTotalCount(),
+				previous: resp.GetPageInfo().GetHasPreviousPage(), next: resp.GetPageInfo().GetHasNextPage()}
+			for _, row := range resp.GetVulnerabilities() {
+				out.ids = append(out.ids, row.GetVulnerabilityId())
+			}
+			return out, err
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			key := proto.String("v1.authorized")
+			live, err := tt.list(request{key: key, selector: initial})
+			if err != nil || len(live.cursors) != 1 || !slices.Equal(live.ids, []string{"CVE-2"}) || live.total != 1 {
+				t.Fatalf("initial live page: %+v, %v", live, err)
+			}
+			strict, err := tt.list(request{selector: initial})
+			if err != nil || len(strict.cursors) != 1 {
+				t.Fatalf("initial strict page: %+v, %v", strict, err)
+			}
+			for _, backward := range []bool{false, true} {
+				empty, err := tt.list(request{key: key, selector: &v0sv1.WorkloadSelector{}, token: live.cursors[0], backward: backward})
+				if err != nil || len(empty.ids) != 0 || empty.total != 0 || len(empty.cursors) != 0 || empty.previous || empty.next {
+					t.Fatalf("empty selector (backward=%v): %+v, %v", backward, empty, err)
+				}
+				page, err := tt.list(request{key: key, selector: current, token: live.cursors[0], backward: backward})
+				want := "CVE-3"
+				if backward {
+					want = "CVE-1"
+				}
+				if err != nil || !slices.Equal(page.ids, []string{want}) || page.total != 2 || page.previous == backward || page.next != backward {
+					t.Fatalf("continued page (backward=%v): %+v, %v", backward, page, err)
+				}
+			}
+			if _, err := tt.list(request{key: proto.String(strings.Repeat("a", 128)), selector: initial}); err != nil {
+				t.Fatalf("128-byte key rejected: %v", err)
+			}
+			for _, invalid := range []struct {
+				name string
+				req  request
+			}{
+				{"missing selector", request{key: key}},
+				{"invalid selector", request{key: key, selector: &v0sv1.WorkloadSelector{Workloads: []*v0sv1.WorkloadRef{{Name: "bad"}}}}},
+				{"empty key", request{key: proto.String(""), selector: initial}},
+				{"invalid key", request{key: proto.String("bad/key"), selector: initial}},
+				{"long key", request{key: proto.String(strings.Repeat("a", 129)), selector: initial}},
+				{"changed key", request{key: proto.String("v2.authorized"), selector: current, token: live.cursors[0]}},
+				{"changed filter", request{key: key, selector: current, token: live.cursors[0], filter: &v0sv1.FindingFilter{PackageType: "npm"}}},
+				{"changed scope", request{key: key, selector: current, token: live.cursors[0], filter: &v0sv1.FindingFilter{Team: "team"}}},
+				{"changed order", request{key: key, selector: current, token: live.cursors[0], reorder: true}},
+				{"strict to live", request{key: key, selector: initial, token: strict.cursors[0]}},
+				{"live to strict", request{selector: initial, token: live.cursors[0]}},
+				{"strict changed members", request{selector: current, token: strict.cursors[0]}},
+			} {
+				t.Run(invalid.name, func(t *testing.T) {
+					if _, err := tt.list(invalid.req); status.Code(err) != codes.InvalidArgument {
+						t.Fatalf("got %v, want InvalidArgument", err)
+					}
+				})
 			}
 		})
 	}
