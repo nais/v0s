@@ -92,7 +92,7 @@ func keysetPageInfo(ctx context.Context, q pgx.Tx, existsPrefix string, args sql
 	if page.Direction == PageBackward {
 		info = PageInfo{HasPreviousPage: more}
 	}
-	if len(edge) == 0 {
+	if len(edge) == 0 || page.Token == "" {
 		return info, nil
 	}
 	seek := order.seek(edge, &args, page.Direction != PageBackward, empty)
