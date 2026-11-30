@@ -1953,8 +1953,17 @@ type ListFindingsRequest struct {
 	// BACKWARD: exclusive before the same row cursor, or last page without a token.
 	// Returned rows always retain order_by presentation. Defaults to FORWARD.
 	PageDirection PageDirection `protobuf:"varint,6,opt,name=page_direction,json=pageDirection,proto3,enum=v0s.v1.PageDirection" json:"page_direction,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Opt into live selection: bind cursors to this logical selection key
+	// instead of the current workload_selector members. Requires an explicit
+	// workload_selector (empty means no workloads). The key must match
+	// [A-Za-z0-9._-]{1,128}. Omit it for strict selection binding.
+	// Compute it server-side from normalized criteria and effective authorization
+	// scope, not from inventory results. It does not grant authorization; send a
+	// newly authorized selector on every call. Restart without a cursor when
+	// changing keys or modes. Older servers may ignore this field.
+	WorkloadSelectionKey *string `protobuf:"bytes,7,opt,name=workload_selection_key,json=workloadSelectionKey,proto3,oneof" json:"workload_selection_key,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ListFindingsRequest) Reset() {
@@ -2027,6 +2036,13 @@ func (x *ListFindingsRequest) GetPageDirection() PageDirection {
 		return x.PageDirection
 	}
 	return PageDirection_PAGE_DIRECTION_UNSPECIFIED
+}
+
+func (x *ListFindingsRequest) GetWorkloadSelectionKey() string {
+	if x != nil && x.WorkloadSelectionKey != nil {
+		return *x.WorkloadSelectionKey
+	}
+	return ""
 }
 
 type FindingOrderBy struct {
@@ -2233,8 +2249,10 @@ type ListVulnerabilitiesRequest struct {
 	WorkloadSelector *WorkloadSelector     `protobuf:"bytes,5,opt,name=workload_selector,json=workloadSelector,proto3" json:"workload_selector,omitempty"`
 	// Same exclusive traversal and no-token first/last semantics as ListFindings.
 	PageDirection PageDirection `protobuf:"varint,6,opt,name=page_direction,json=pageDirection,proto3,enum=v0s.v1.PageDirection" json:"page_direction,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Same optional live selection contract as ListFindingsRequest.
+	WorkloadSelectionKey *string `protobuf:"bytes,7,opt,name=workload_selection_key,json=workloadSelectionKey,proto3,oneof" json:"workload_selection_key,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ListVulnerabilitiesRequest) Reset() {
@@ -2307,6 +2325,13 @@ func (x *ListVulnerabilitiesRequest) GetPageDirection() PageDirection {
 		return x.PageDirection
 	}
 	return PageDirection_PAGE_DIRECTION_UNSPECIFIED
+}
+
+func (x *ListVulnerabilitiesRequest) GetWorkloadSelectionKey() string {
+	if x != nil && x.WorkloadSelectionKey != nil {
+		return *x.WorkloadSelectionKey
+	}
+	return ""
 }
 
 type VulnerabilityOrderBy struct {
@@ -4126,7 +4151,7 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"\x16unresolved_image_count\x18\x06 \x01(\x03R\x14unresolvedImageCount\"Z\n" +
 	"\bPageInfo\x12\"\n" +
 	"\rhas_next_page\x18\x01 \x01(\bR\vhasNextPage\x12*\n" +
-	"\x11has_previous_page\x18\x02 \x01(\bR\x0fhasPreviousPage\"\xb8\x02\n" +
+	"\x11has_previous_page\x18\x02 \x01(\bR\x0fhasPreviousPage\"\x8e\x03\n" +
 	"\x13ListFindingsRequest\x12-\n" +
 	"\x06filter\x18\x01 \x01(\v2\x15.v0s.v1.FindingFilterR\x06filter\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -4134,7 +4159,9 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x121\n" +
 	"\border_by\x18\x04 \x01(\v2\x16.v0s.v1.FindingOrderByR\aorderBy\x12E\n" +
 	"\x11workload_selector\x18\x05 \x01(\v2\x18.v0s.v1.WorkloadSelectorR\x10workloadSelector\x12<\n" +
-	"\x0epage_direction\x18\x06 \x01(\x0e2\x15.v0s.v1.PageDirectionR\rpageDirection\"\xa3\x02\n" +
+	"\x0epage_direction\x18\x06 \x01(\x0e2\x15.v0s.v1.PageDirectionR\rpageDirection\x129\n" +
+	"\x16workload_selection_key\x18\a \x01(\tH\x00R\x14workloadSelectionKey\x88\x01\x01B\x19\n" +
+	"\x17_workload_selection_key\"\xa3\x02\n" +
 	"\x0eFindingOrderBy\x122\n" +
 	"\x05field\x18\x01 \x01(\x0e2\x1c.v0s.v1.FindingOrderBy.FieldR\x05field\x12>\n" +
 	"\tdirection\x18\x02 \x01(\x0e2 .v0s.v1.FindingOrderBy.DirectionR\tdirection\"N\n" +
@@ -4154,7 +4181,7 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"\tpage_info\x18\x05 \x01(\v2\x10.v0s.v1.PageInfoR\bpageInfo\">\n" +
 	"\x10PackageTypeCount\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\x03R\x05count\"\xc5\x02\n" +
+	"\x05count\x18\x02 \x01(\x03R\x05count\"\x9b\x03\n" +
 	"\x1aListVulnerabilitiesRequest\x12-\n" +
 	"\x06filter\x18\x01 \x01(\v2\x15.v0s.v1.FindingFilterR\x06filter\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -4162,7 +4189,9 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x127\n" +
 	"\border_by\x18\x04 \x01(\v2\x1c.v0s.v1.VulnerabilityOrderByR\aorderBy\x12E\n" +
 	"\x11workload_selector\x18\x05 \x01(\v2\x18.v0s.v1.WorkloadSelectorR\x10workloadSelector\x12<\n" +
-	"\x0epage_direction\x18\x06 \x01(\x0e2\x15.v0s.v1.PageDirectionR\rpageDirection\"\xd8\x02\n" +
+	"\x0epage_direction\x18\x06 \x01(\x0e2\x15.v0s.v1.PageDirectionR\rpageDirection\x129\n" +
+	"\x16workload_selection_key\x18\a \x01(\tH\x00R\x14workloadSelectionKey\x88\x01\x01B\x19\n" +
+	"\x17_workload_selection_key\"\xd8\x02\n" +
 	"\x14VulnerabilityOrderBy\x128\n" +
 	"\x05field\x18\x01 \x01(\x0e2\".v0s.v1.VulnerabilityOrderBy.FieldR\x05field\x12D\n" +
 	"\tdirection\x18\x02 \x01(\x0e2&.v0s.v1.VulnerabilityOrderBy.DirectionR\tdirection\"q\n" +
@@ -4538,6 +4567,8 @@ func file_v0s_v1_v0s_proto_init() {
 		return
 	}
 	file_v0s_v1_v0s_proto_msgTypes[6].OneofWrappers = []any{}
+	file_v0s_v1_v0s_proto_msgTypes[15].OneofWrappers = []any{}
+	file_v0s_v1_v0s_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

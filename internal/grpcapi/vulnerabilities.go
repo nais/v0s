@@ -37,6 +37,7 @@ func (s *Server) ListVulnerabilities(ctx context.Context, req *v0sv1.ListVulnera
 	if err != nil {
 		return nil, err
 	}
+	p.WorkloadSelectionKey = req.WorkloadSelectionKey
 	list, err := s.db.ListVulnerabilities(ctx, filter, p, order)
 	if err != nil {
 		return nil, s.toStatus(ctx, err)

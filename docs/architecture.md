@@ -236,9 +236,13 @@ per-workload queries or image-based selection. Unknown/deleted identities simply
 do not match. Workload overview applies it both to the selected rows and their
 finding aggregates, preserving zero-count rows.
 
-Normalized selectors participate in existing query bindings; omitted selectors
-are excluded from binding JSON to preserve existing cursor bytes. Plain
-`ListWorkloads` opts into a separate versioned, scope-bound cursor only when a
+Normalized selectors participate in strict query bindings; omitted selectors
+are excluded from binding JSON to preserve existing cursor bytes. Findings and
+vulnerability listing can opt into a separate live binding domain with
+`workload_selection_key`. Only the binding replaces the selector members with
+the logical key; SQL still intersects the current explicit selector with the
+request scope. See [live workload selection](../README.md#live-workload-selection).
+Plain `ListWorkloads` opts into a separate versioned, scope-bound cursor only when a
 selector is present. No entry-count cap is introduced: the existing 4 MiB gRPC
 receive limit bounds the whole request and returns `ResourceExhausted`; no
 truncation or unrestricted fallback is allowed. Label/RBAC/user logic remains

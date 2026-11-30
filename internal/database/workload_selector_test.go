@@ -125,6 +125,89 @@ func TestWorkloadSelectorSelection(t *testing.T) {
 	}
 }
 
+func TestLiveFindingSelectorDeletedBoundary(t *testing.T) {
+	db := newWorkloadOverviewFixture(t)
+	key := "v1.team-a"
+	page := database.Page{Size: 1, WorkloadSelectionKey: &key}
+	filter := database.FindingFilter{
+		PackageType: "NPM", VulnerabilityIDs: []string{"C", "B", "B"},
+		Selector: &database.WorkloadSelector{Workloads: []database.WorkloadRef{
+			{Environment: "e1", Team: "b", Name: "app"},
+		}},
+	}
+	order := database.FindingOrder{}
+	first, err := db.ListFindings(t.Context(), filter, page, order)
+	if err != nil || len(first.Cursors) != 1 || first.Findings[0].Finding.VulnerabilityID != "B" {
+		t.Fatalf("initial boundary: %+v, %v", first, err)
+	}
+	exec(t, db, `DELETE FROM workloads WHERE environment='e1' AND team='b' AND name='app'`)
+	filter.PackageType = "npm"
+	filter.VulnerabilityIDs = []string{"B", "C"}
+	filter.Selector = &database.WorkloadSelector{Workloads: []database.WorkloadRef{
+		{Environment: "e1", Team: "a", Name: "worker"},
+		{Environment: "e2", Team: "a", Name: "app"},
+	}}
+	for _, tt := range []struct {
+		direction database.PageDirection
+		want      []string
+		info      database.PageInfo
+	}{
+		{database.PageForward, []string{"e2/app/B"}, database.PageInfo{HasPreviousPage: true}},
+		{database.PageBackward, []string{"e1/worker/B", "e1/worker/C"}, database.PageInfo{HasNextPage: true}},
+	} {
+		page.Token, page.Size, page.Direction = first.Cursors[0], 2, tt.direction
+		list, err := db.ListFindings(t.Context(), filter, page, order)
+		var got []string
+		for _, f := range list.Findings {
+			got = append(got, f.Workload.Environment+"/"+f.Workload.Name+"/"+f.Finding.VulnerabilityID)
+		}
+		if err != nil || !slices.Equal(got, tt.want) || list.PageInfo != tt.info ||
+			!slices.Equal(list.PackageTypeCounts, []database.FindingCount{{Key: "npm", Count: 3}}) {
+			t.Fatalf("direction %d: rows=%v facets=%v info=%+v err=%v", tt.direction, got, list.PackageTypeCounts, list.PageInfo, err)
+		}
+	}
+}
+
+func TestLiveVulnerabilitySelectorMovedAggregate(t *testing.T) {
+	db := newWorkloadOverviewFixture(t)
+	key := "v1.inventory"
+	page := database.Page{Size: 2, WorkloadSelectionKey: &key}
+	filter := database.FindingFilter{
+		VulnerabilityIDs: []string{"B", "C"},
+		Selector: &database.WorkloadSelector{Workloads: []database.WorkloadRef{
+			{Environment: "e1", Team: "a", Name: "app"},
+		}},
+	}
+	order := database.VulnerabilityOrder{Field: database.VulnerabilityOrderWorkloads, Direction: database.FindingOrderASC}
+	first, err := db.ListVulnerabilities(t.Context(), filter, page, order)
+	if err != nil || !slices.Equal(vulnerabilityIDs(first.Vulnerabilities), []string{"B", "C"}) ||
+		first.Vulnerabilities[1].AffectedWorkloadCount != 1 {
+		t.Fatalf("initial aggregate boundary: %+v, %v", first, err)
+	}
+	page.Token = first.Cursors[1]
+	filter.Selector = &database.WorkloadSelector{Workloads: []database.WorkloadRef{
+		{Environment: "e1", Team: "a", Name: "app"},
+		{Environment: "e1", Team: "a", Name: "worker"},
+		{Environment: "e1", Team: "b", Name: "app"},
+	}}
+	for _, direction := range []database.PageDirection{database.PageForward, database.PageBackward} {
+		page.Direction = direction
+		list, err := db.ListVulnerabilities(t.Context(), filter, page, order)
+		if err != nil || list.TotalCount != 2 {
+			t.Fatalf("direction %d: %+v, %v", direction, list, err)
+		}
+		if direction == database.PageBackward {
+			if len(list.Vulnerabilities) != 0 || list.PageInfo != (database.PageInfo{HasNextPage: true}) || len(list.Cursors) != 0 {
+				t.Fatalf("empty page before stored (1, C): %+v", list)
+			}
+		} else if !slices.Equal(vulnerabilityIDs(list.Vulnerabilities), []string{"C", "B"}) ||
+			list.Vulnerabilities[0].AffectedWorkloadCount != 2 || list.Vulnerabilities[1].AffectedWorkloadCount != 3 ||
+			list.PageInfo != (database.PageInfo{}) {
+			t.Fatalf("page after stored (1, C): %+v", list)
+		}
+	}
+}
+
 func TestWorkloadSelectorIntersectionsAndPages(t *testing.T) {
 	db := newWorkloadOverviewFixture(t)
 	selector := selectedWorkloads()
