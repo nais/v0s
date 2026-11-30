@@ -156,7 +156,17 @@ type FindingFilter struct {
 
 // conditions returns WHERE conditions on findingsFrom.
 func (f FindingFilter) conditions(args *sqlArgs) ([]string, error) {
-	where := (WorkloadFilter{Teams: f.Teams, Environment: f.Environment, Workload: f.Workload, Selector: f.Selector}).conditions(args)
+	workloads := f.workloadConditions(args)
+	findings, err := f.findingConditions(args)
+	return append(workloads, findings...), err
+}
+
+func (f FindingFilter) workloadConditions(args *sqlArgs) []string {
+	return (WorkloadFilter{Teams: f.Teams, Environment: f.Environment, Workload: f.Workload, Selector: f.Selector}).conditions(args)
+}
+
+func (f FindingFilter) findingConditions(args *sqlArgs) ([]string, error) {
+	var where []string
 	if f.ImageName != "" {
 		where = append(where, "i.name = "+args.add(f.ImageName))
 	}

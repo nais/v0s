@@ -40,7 +40,7 @@ func (tr *vulnerabilityTrace) TraceQueryStart(ctx context.Context, _ *pgx.Conn, 
 
 func (tr *vulnerabilityTrace) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryEndData) {
 	start := ctx.Value(vulnerabilityTraceKey{}).(vulnerabilityQueryStart)
-	if strings.HasPrefix(start.query.sql, "WITH grouped AS") {
+	if strings.HasPrefix(start.query.sql, "WITH grouped AS") || strings.HasPrefix(start.query.sql, "WITH selected_images AS") {
 		start.query.duration = time.Since(start.at)
 		tr.queries = append(tr.queries, start.query)
 	}
