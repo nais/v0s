@@ -125,9 +125,15 @@ For INCLUDE, the page query counts selected workloads per image and aggregates
 matching findings per image and CVE before combining them. Per-image finding
 counts are weighted by the number of selected workloads using the image; each
 such workload contributes once to the affected-workload count for that CVE.
-The exact total and opposite-side PageInfo probe still use the occurrence query.
-EXCLUDE and ONLY also use the occurrence query for the page because suppression
-can differ between workloads sharing an image.
+The opposite-side PageInfo probe uses the same aggregation when sorting by workload
+count. For severity and ID ordering, it groups findings directly across selected
+images without calculating occurrence or workload counts.
+The exact total counts distinct matching vulnerability IDs across selected images,
+without expanding findings per workload or computing severity and occurrence counts.
+It counts rows from a `SELECT DISTINCT` subquery so PostgreSQL can use hash
+aggregation instead of sorting every matching finding for `count(DISTINCT ...)`.
+EXCLUDE and ONLY still use the occurrence query for the total, page and probe
+because suppression can differ between workloads sharing an image.
 
 Before adding consumers:
 

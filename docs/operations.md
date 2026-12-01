@@ -51,6 +51,22 @@ registry-read permissions. The management module in `nais-terraform-modules`
 provisions `v0s-sa` and passes its email to Fasit; no runtime email is configured
 manually. This does not change the publishing account.
 
+## API compatibility
+
+`ListWorkloadsResponse.total_count` and the overview count query have been removed.
+The field number and name are reserved. Before merging or deploying this change,
+deploy [nais/api#670](https://github.com/nais/api/pull/670) to all affected tenants:
+older Nais API clients use field presence to detect overview support, including
+on empty pages. The updated client accepts responses both with and without the
+field. Rolling back to an older client requires restoring a compatible v0s version
+first. This does not concern totals returned by `ListVulnerabilities` or other
+operations. Workload selection, counts per workload and continuation tokens are
+unchanged.
+
+The unused, deprecated `WorkloadOrderBy` protobuf message has been removed.
+No RPC used it, and its former fields were already reserved. This removes the
+generated Go type, not any supported sorting behavior.
+
 ## Helm deployment
 
 The [chart](../charts/README.md) deploys v0s into the management namespace. Its

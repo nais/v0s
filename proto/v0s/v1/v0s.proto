@@ -186,16 +186,13 @@ message ListWorkloadsRequest {
 }
 
 message ListWorkloadsResponse {
-  reserved 3;
-  reserved "cursors";
+  reserved 3, 4;
+  reserved "cursors", "total_count";
   repeated Workload workloads = 1;
   // Overview tokens bind the scope, workload selection and finding filter,
   // not page size. Invalid or incompatible tokens return InvalidArgument;
   // restart without a token. Plain workload tokens are not interchangeable.
   string next_page_token = 2;
-  // Overview mode only: size of the full workload selection, even on empty
-  // pages. Retained because nais/api checks field presence for overview support.
-  optional int64 total_count = 4;
 }
 
 message WorkloadOverviewOptions {
@@ -205,24 +202,6 @@ message WorkloadOverviewOptions {
   // Scope comes only from ListWorkloadsRequest scope and workload_selector:
   // team/environment/workload in this filter must be empty (InvalidArgument).
   FindingFilter finding_filter = 1;
-}
-
-message WorkloadOrderBy {
-  option deprecated = true;
-  reserved 1, 2;
-  reserved "field", "direction";
-
-  enum Field {
-    reserved 1, 2;
-    reserved "FIELD_WORKLOAD", "FIELD_FINDING_COUNT";
-    FIELD_UNSPECIFIED = 0;
-  }
-
-  enum Direction {
-    reserved 1, 2;
-    reserved "DIRECTION_ASC", "DIRECTION_DESC";
-    DIRECTION_UNSPECIFIED = 0;
-  }
 }
 
 message WorkloadFindingCounts {

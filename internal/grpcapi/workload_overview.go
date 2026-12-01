@@ -17,7 +17,7 @@ func (s *Server) listWorkloadOverview(ctx context.Context, req *v0sv1.ListWorklo
 	if err != nil {
 		return nil, s.toStatus(ctx, err)
 	}
-	resp := &v0sv1.ListWorkloadsResponse{NextPageToken: list.NextPageToken, TotalCount: &list.TotalCount}
+	resp := &v0sv1.ListWorkloadsResponse{NextPageToken: list.NextPageToken}
 	for _, row := range list.Workloads {
 		w := workloadToProto(row.Workload)
 		c := row.Counts

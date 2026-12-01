@@ -30,7 +30,6 @@ type WorkloadOverview struct {
 type WorkloadOverviewList struct {
 	Workloads     []WorkloadOverview
 	NextPageToken string
-	TotalCount    int64
 }
 
 const workloadOverviewCursorVersion = 2
@@ -69,9 +68,6 @@ func (db *DB) ListWorkloadOverview(ctx context.Context, selection WorkloadFilter
 		return WorkloadOverviewList{}, err
 	}
 	var result WorkloadOverviewList
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM workloads w WHERE `+selected, args...).Scan(&result.TotalCount); err != nil {
-		return WorkloadOverviewList{}, fmt.Errorf("counting workload overview: %w", err)
-	}
 	filter.Teams, filter.Environment, filter.Workload = selection.Teams, selection.Environment, selection.Workload
 	filter.Selector = selection.Selector
 	where, err := filter.conditions(&args)

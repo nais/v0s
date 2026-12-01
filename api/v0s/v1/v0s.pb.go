@@ -351,92 +351,6 @@ func (ForwardOutcome) EnumDescriptor() ([]byte, []int) {
 	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{5}
 }
 
-type WorkloadOrderBy_Field int32
-
-const (
-	WorkloadOrderBy_FIELD_UNSPECIFIED WorkloadOrderBy_Field = 0
-)
-
-// Enum value maps for WorkloadOrderBy_Field.
-var (
-	WorkloadOrderBy_Field_name = map[int32]string{
-		0: "FIELD_UNSPECIFIED",
-	}
-	WorkloadOrderBy_Field_value = map[string]int32{
-		"FIELD_UNSPECIFIED": 0,
-	}
-)
-
-func (x WorkloadOrderBy_Field) Enum() *WorkloadOrderBy_Field {
-	p := new(WorkloadOrderBy_Field)
-	*p = x
-	return p
-}
-
-func (x WorkloadOrderBy_Field) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (WorkloadOrderBy_Field) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[6].Descriptor()
-}
-
-func (WorkloadOrderBy_Field) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[6]
-}
-
-func (x WorkloadOrderBy_Field) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use WorkloadOrderBy_Field.Descriptor instead.
-func (WorkloadOrderBy_Field) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{8, 0}
-}
-
-type WorkloadOrderBy_Direction int32
-
-const (
-	WorkloadOrderBy_DIRECTION_UNSPECIFIED WorkloadOrderBy_Direction = 0
-)
-
-// Enum value maps for WorkloadOrderBy_Direction.
-var (
-	WorkloadOrderBy_Direction_name = map[int32]string{
-		0: "DIRECTION_UNSPECIFIED",
-	}
-	WorkloadOrderBy_Direction_value = map[string]int32{
-		"DIRECTION_UNSPECIFIED": 0,
-	}
-)
-
-func (x WorkloadOrderBy_Direction) Enum() *WorkloadOrderBy_Direction {
-	p := new(WorkloadOrderBy_Direction)
-	*p = x
-	return p
-}
-
-func (x WorkloadOrderBy_Direction) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (WorkloadOrderBy_Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[7].Descriptor()
-}
-
-func (WorkloadOrderBy_Direction) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[7]
-}
-
-func (x WorkloadOrderBy_Direction) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use WorkloadOrderBy_Direction.Descriptor instead.
-func (WorkloadOrderBy_Direction) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{8, 1}
-}
-
 type FindingOrderBy_Field int32
 
 const (
@@ -474,11 +388,11 @@ func (x FindingOrderBy_Field) String() string {
 }
 
 func (FindingOrderBy_Field) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[8].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[6].Descriptor()
 }
 
 func (FindingOrderBy_Field) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[8]
+	return &file_v0s_v1_v0s_proto_enumTypes[6]
 }
 
 func (x FindingOrderBy_Field) Number() protoreflect.EnumNumber {
@@ -487,7 +401,7 @@ func (x FindingOrderBy_Field) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FindingOrderBy_Field.Descriptor instead.
 func (FindingOrderBy_Field) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{16, 0}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{15, 0}
 }
 
 type FindingOrderBy_Direction int32
@@ -523,11 +437,11 @@ func (x FindingOrderBy_Direction) String() string {
 }
 
 func (FindingOrderBy_Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[9].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[7].Descriptor()
 }
 
 func (FindingOrderBy_Direction) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[9]
+	return &file_v0s_v1_v0s_proto_enumTypes[7]
 }
 
 func (x FindingOrderBy_Direction) Number() protoreflect.EnumNumber {
@@ -536,7 +450,7 @@ func (x FindingOrderBy_Direction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FindingOrderBy_Direction.Descriptor instead.
 func (FindingOrderBy_Direction) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{16, 1}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{15, 1}
 }
 
 type VulnerabilityOrderBy_Field int32
@@ -578,11 +492,11 @@ func (x VulnerabilityOrderBy_Field) String() string {
 }
 
 func (VulnerabilityOrderBy_Field) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[10].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[8].Descriptor()
 }
 
 func (VulnerabilityOrderBy_Field) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[10]
+	return &file_v0s_v1_v0s_proto_enumTypes[8]
 }
 
 func (x VulnerabilityOrderBy_Field) Number() protoreflect.EnumNumber {
@@ -591,7 +505,7 @@ func (x VulnerabilityOrderBy_Field) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use VulnerabilityOrderBy_Field.Descriptor instead.
 func (VulnerabilityOrderBy_Field) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{20, 0}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{19, 0}
 }
 
 type VulnerabilityOrderBy_Direction int32
@@ -627,11 +541,11 @@ func (x VulnerabilityOrderBy_Direction) String() string {
 }
 
 func (VulnerabilityOrderBy_Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[11].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[9].Descriptor()
 }
 
 func (VulnerabilityOrderBy_Direction) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[11]
+	return &file_v0s_v1_v0s_proto_enumTypes[9]
 }
 
 func (x VulnerabilityOrderBy_Direction) Number() protoreflect.EnumNumber {
@@ -640,7 +554,7 @@ func (x VulnerabilityOrderBy_Direction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use VulnerabilityOrderBy_Direction.Descriptor instead.
 func (VulnerabilityOrderBy_Direction) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{20, 1}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{19, 1}
 }
 
 type CountFindingsRequest_GroupBy int32
@@ -685,11 +599,11 @@ func (x CountFindingsRequest_GroupBy) String() string {
 }
 
 func (CountFindingsRequest_GroupBy) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[12].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[10].Descriptor()
 }
 
 func (CountFindingsRequest_GroupBy) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[12]
+	return &file_v0s_v1_v0s_proto_enumTypes[10]
 }
 
 func (x CountFindingsRequest_GroupBy) Number() protoreflect.EnumNumber {
@@ -698,7 +612,7 @@ func (x CountFindingsRequest_GroupBy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CountFindingsRequest_GroupBy.Descriptor instead.
 func (CountFindingsRequest_GroupBy) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{23, 0}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{22, 0}
 }
 
 type Image struct {
@@ -1318,9 +1232,6 @@ type ListWorkloadsResponse struct {
 	// not page size. Invalid or incompatible tokens return InvalidArgument;
 	// restart without a token. Plain workload tokens are not interchangeable.
 	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	// Overview mode only: size of the full workload selection, even on empty
-	// pages. Retained because nais/api checks field presence for overview support.
-	TotalCount    *int64 `protobuf:"varint,4,opt,name=total_count,json=totalCount,proto3,oneof" json:"total_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1367,13 +1278,6 @@ func (x *ListWorkloadsResponse) GetNextPageToken() string {
 		return x.NextPageToken
 	}
 	return ""
-}
-
-func (x *ListWorkloadsResponse) GetTotalCount() int64 {
-	if x != nil && x.TotalCount != nil {
-		return *x.TotalCount
-	}
-	return 0
 }
 
 type WorkloadOverviewOptions struct {
@@ -1423,43 +1327,6 @@ func (x *WorkloadOverviewOptions) GetFindingFilter() *FindingFilter {
 	return nil
 }
 
-// Deprecated: Marked as deprecated in v0s/v1/v0s.proto.
-type WorkloadOrderBy struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *WorkloadOrderBy) Reset() {
-	*x = WorkloadOrderBy{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WorkloadOrderBy) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WorkloadOrderBy) ProtoMessage() {}
-
-func (x *WorkloadOrderBy) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WorkloadOrderBy.ProtoReflect.Descriptor instead.
-func (*WorkloadOrderBy) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{8}
-}
-
 type WorkloadFindingCounts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Workload/package occurrences after applying the finding filter.
@@ -1479,7 +1346,7 @@ type WorkloadFindingCounts struct {
 
 func (x *WorkloadFindingCounts) Reset() {
 	*x = WorkloadFindingCounts{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[9]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1491,7 +1358,7 @@ func (x *WorkloadFindingCounts) String() string {
 func (*WorkloadFindingCounts) ProtoMessage() {}
 
 func (x *WorkloadFindingCounts) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[9]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1504,7 +1371,7 @@ func (x *WorkloadFindingCounts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadFindingCounts.ProtoReflect.Descriptor instead.
 func (*WorkloadFindingCounts) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{9}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *WorkloadFindingCounts) GetFindingCount() int64 {
@@ -1548,7 +1415,7 @@ type VulnerabilitySeverityCounts struct {
 
 func (x *VulnerabilitySeverityCounts) Reset() {
 	*x = VulnerabilitySeverityCounts{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[10]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1560,7 +1427,7 @@ func (x *VulnerabilitySeverityCounts) String() string {
 func (*VulnerabilitySeverityCounts) ProtoMessage() {}
 
 func (x *VulnerabilitySeverityCounts) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[10]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1573,7 +1440,7 @@ func (x *VulnerabilitySeverityCounts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VulnerabilitySeverityCounts.ProtoReflect.Descriptor instead.
 func (*VulnerabilitySeverityCounts) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{10}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *VulnerabilitySeverityCounts) GetCritical() int64 {
@@ -1629,7 +1496,7 @@ type GetSummaryRequest struct {
 
 func (x *GetSummaryRequest) Reset() {
 	*x = GetSummaryRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[11]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1641,7 +1508,7 @@ func (x *GetSummaryRequest) String() string {
 func (*GetSummaryRequest) ProtoMessage() {}
 
 func (x *GetSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[11]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1654,7 +1521,7 @@ func (x *GetSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{11}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetSummaryRequest) GetTeam() string {
@@ -1717,7 +1584,7 @@ type GetSummaryResponse struct {
 
 func (x *GetSummaryResponse) Reset() {
 	*x = GetSummaryResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[12]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1729,7 +1596,7 @@ func (x *GetSummaryResponse) String() string {
 func (*GetSummaryResponse) ProtoMessage() {}
 
 func (x *GetSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[12]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1742,7 +1609,7 @@ func (x *GetSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSummaryResponse.ProtoReflect.Descriptor instead.
 func (*GetSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{12}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetSummaryResponse) GetFindingCount() int64 {
@@ -1812,7 +1679,7 @@ type WorkloadCoverage struct {
 
 func (x *WorkloadCoverage) Reset() {
 	*x = WorkloadCoverage{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[13]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1824,7 +1691,7 @@ func (x *WorkloadCoverage) String() string {
 func (*WorkloadCoverage) ProtoMessage() {}
 
 func (x *WorkloadCoverage) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[13]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1837,7 +1704,7 @@ func (x *WorkloadCoverage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadCoverage.ProtoReflect.Descriptor instead.
 func (*WorkloadCoverage) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{13}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *WorkloadCoverage) GetTotalWorkloadCount() int64 {
@@ -1898,7 +1765,7 @@ type PageInfo struct {
 
 func (x *PageInfo) Reset() {
 	*x = PageInfo{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[14]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1910,7 +1777,7 @@ func (x *PageInfo) String() string {
 func (*PageInfo) ProtoMessage() {}
 
 func (x *PageInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[14]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1923,7 +1790,7 @@ func (x *PageInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PageInfo.ProtoReflect.Descriptor instead.
 func (*PageInfo) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{14}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PageInfo) GetHasNextPage() bool {
@@ -1968,7 +1835,7 @@ type ListFindingsRequest struct {
 
 func (x *ListFindingsRequest) Reset() {
 	*x = ListFindingsRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[15]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1980,7 +1847,7 @@ func (x *ListFindingsRequest) String() string {
 func (*ListFindingsRequest) ProtoMessage() {}
 
 func (x *ListFindingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[15]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1993,7 +1860,7 @@ func (x *ListFindingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFindingsRequest.ProtoReflect.Descriptor instead.
 func (*ListFindingsRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{15}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListFindingsRequest) GetFilter() *FindingFilter {
@@ -2055,7 +1922,7 @@ type FindingOrderBy struct {
 
 func (x *FindingOrderBy) Reset() {
 	*x = FindingOrderBy{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[16]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2067,7 +1934,7 @@ func (x *FindingOrderBy) String() string {
 func (*FindingOrderBy) ProtoMessage() {}
 
 func (x *FindingOrderBy) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[16]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2080,7 +1947,7 @@ func (x *FindingOrderBy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindingOrderBy.ProtoReflect.Descriptor instead.
 func (*FindingOrderBy) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{16}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *FindingOrderBy) GetField() FindingOrderBy_Field {
@@ -2123,7 +1990,7 @@ type ListFindingsResponse struct {
 
 func (x *ListFindingsResponse) Reset() {
 	*x = ListFindingsResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[17]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2135,7 +2002,7 @@ func (x *ListFindingsResponse) String() string {
 func (*ListFindingsResponse) ProtoMessage() {}
 
 func (x *ListFindingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[17]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2148,7 +2015,7 @@ func (x *ListFindingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFindingsResponse.ProtoReflect.Descriptor instead.
 func (*ListFindingsResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{17}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListFindingsResponse) GetFindings() []*Finding {
@@ -2196,7 +2063,7 @@ type PackageTypeCount struct {
 
 func (x *PackageTypeCount) Reset() {
 	*x = PackageTypeCount{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[18]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2208,7 +2075,7 @@ func (x *PackageTypeCount) String() string {
 func (*PackageTypeCount) ProtoMessage() {}
 
 func (x *PackageTypeCount) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[18]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2221,7 +2088,7 @@ func (x *PackageTypeCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackageTypeCount.ProtoReflect.Descriptor instead.
 func (*PackageTypeCount) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{18}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PackageTypeCount) GetValue() string {
@@ -2257,7 +2124,7 @@ type ListVulnerabilitiesRequest struct {
 
 func (x *ListVulnerabilitiesRequest) Reset() {
 	*x = ListVulnerabilitiesRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[19]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2269,7 +2136,7 @@ func (x *ListVulnerabilitiesRequest) String() string {
 func (*ListVulnerabilitiesRequest) ProtoMessage() {}
 
 func (x *ListVulnerabilitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[19]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2282,7 +2149,7 @@ func (x *ListVulnerabilitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVulnerabilitiesRequest.ProtoReflect.Descriptor instead.
 func (*ListVulnerabilitiesRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{19}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListVulnerabilitiesRequest) GetFilter() *FindingFilter {
@@ -2344,7 +2211,7 @@ type VulnerabilityOrderBy struct {
 
 func (x *VulnerabilityOrderBy) Reset() {
 	*x = VulnerabilityOrderBy{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[20]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2356,7 +2223,7 @@ func (x *VulnerabilityOrderBy) String() string {
 func (*VulnerabilityOrderBy) ProtoMessage() {}
 
 func (x *VulnerabilityOrderBy) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[20]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2369,7 +2236,7 @@ func (x *VulnerabilityOrderBy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VulnerabilityOrderBy.ProtoReflect.Descriptor instead.
 func (*VulnerabilityOrderBy) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{20}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *VulnerabilityOrderBy) GetField() VulnerabilityOrderBy_Field {
@@ -2401,7 +2268,7 @@ type VulnerabilitySummary struct {
 
 func (x *VulnerabilitySummary) Reset() {
 	*x = VulnerabilitySummary{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[21]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2413,7 +2280,7 @@ func (x *VulnerabilitySummary) String() string {
 func (*VulnerabilitySummary) ProtoMessage() {}
 
 func (x *VulnerabilitySummary) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[21]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2426,7 +2293,7 @@ func (x *VulnerabilitySummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VulnerabilitySummary.ProtoReflect.Descriptor instead.
 func (*VulnerabilitySummary) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{21}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *VulnerabilitySummary) GetVulnerabilityId() string {
@@ -2481,7 +2348,7 @@ type ListVulnerabilitiesResponse struct {
 
 func (x *ListVulnerabilitiesResponse) Reset() {
 	*x = ListVulnerabilitiesResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[22]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2493,7 +2360,7 @@ func (x *ListVulnerabilitiesResponse) String() string {
 func (*ListVulnerabilitiesResponse) ProtoMessage() {}
 
 func (x *ListVulnerabilitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[22]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2506,7 +2373,7 @@ func (x *ListVulnerabilitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVulnerabilitiesResponse.ProtoReflect.Descriptor instead.
 func (*ListVulnerabilitiesResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{22}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListVulnerabilitiesResponse) GetVulnerabilities() []*VulnerabilitySummary {
@@ -2555,7 +2422,7 @@ type CountFindingsRequest struct {
 
 func (x *CountFindingsRequest) Reset() {
 	*x = CountFindingsRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[23]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2567,7 +2434,7 @@ func (x *CountFindingsRequest) String() string {
 func (*CountFindingsRequest) ProtoMessage() {}
 
 func (x *CountFindingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[23]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2580,7 +2447,7 @@ func (x *CountFindingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountFindingsRequest.ProtoReflect.Descriptor instead.
 func (*CountFindingsRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{23}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CountFindingsRequest) GetFilter() *FindingFilter {
@@ -2613,7 +2480,7 @@ type CountFindingsResponse struct {
 
 func (x *CountFindingsResponse) Reset() {
 	*x = CountFindingsResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[24]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2625,7 +2492,7 @@ func (x *CountFindingsResponse) String() string {
 func (*CountFindingsResponse) ProtoMessage() {}
 
 func (x *CountFindingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[24]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2638,7 +2505,7 @@ func (x *CountFindingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountFindingsResponse.ProtoReflect.Descriptor instead.
 func (*CountFindingsResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{24}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CountFindingsResponse) GetBuckets() []*CountFindingsResponse_Bucket {
@@ -2657,7 +2524,7 @@ type GetVulnerabilityRequest struct {
 
 func (x *GetVulnerabilityRequest) Reset() {
 	*x = GetVulnerabilityRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[25]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2669,7 +2536,7 @@ func (x *GetVulnerabilityRequest) String() string {
 func (*GetVulnerabilityRequest) ProtoMessage() {}
 
 func (x *GetVulnerabilityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[25]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2682,7 +2549,7 @@ func (x *GetVulnerabilityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVulnerabilityRequest.ProtoReflect.Descriptor instead.
 func (*GetVulnerabilityRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{25}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetVulnerabilityRequest) GetId() string {
@@ -2701,7 +2568,7 @@ type GetVulnerabilityResponse struct {
 
 func (x *GetVulnerabilityResponse) Reset() {
 	*x = GetVulnerabilityResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[26]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2713,7 +2580,7 @@ func (x *GetVulnerabilityResponse) String() string {
 func (*GetVulnerabilityResponse) ProtoMessage() {}
 
 func (x *GetVulnerabilityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[26]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2726,7 +2593,7 @@ func (x *GetVulnerabilityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVulnerabilityResponse.ProtoReflect.Descriptor instead.
 func (*GetVulnerabilityResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{26}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetVulnerabilityResponse) GetVulnerability() *Vulnerability {
@@ -2754,7 +2621,7 @@ type Vulnerability struct {
 
 func (x *Vulnerability) Reset() {
 	*x = Vulnerability{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[27]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2766,7 +2633,7 @@ func (x *Vulnerability) String() string {
 func (*Vulnerability) ProtoMessage() {}
 
 func (x *Vulnerability) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[27]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2779,7 +2646,7 @@ func (x *Vulnerability) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Vulnerability.ProtoReflect.Descriptor instead.
 func (*Vulnerability) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{27}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Vulnerability) GetId() string {
@@ -2844,7 +2711,7 @@ type SearchComponentsRequest struct {
 
 func (x *SearchComponentsRequest) Reset() {
 	*x = SearchComponentsRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[28]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +2723,7 @@ func (x *SearchComponentsRequest) String() string {
 func (*SearchComponentsRequest) ProtoMessage() {}
 
 func (x *SearchComponentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[28]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +2736,7 @@ func (x *SearchComponentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchComponentsRequest.ProtoReflect.Descriptor instead.
 func (*SearchComponentsRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{28}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SearchComponentsRequest) GetQuery() string {
@@ -2910,7 +2777,7 @@ type SearchComponentsResponse struct {
 
 func (x *SearchComponentsResponse) Reset() {
 	*x = SearchComponentsResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[29]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2922,7 +2789,7 @@ func (x *SearchComponentsResponse) String() string {
 func (*SearchComponentsResponse) ProtoMessage() {}
 
 func (x *SearchComponentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[29]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2935,7 +2802,7 @@ func (x *SearchComponentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchComponentsResponse.ProtoReflect.Descriptor instead.
 func (*SearchComponentsResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{29}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SearchComponentsResponse) GetMatches() []*ComponentMatch {
@@ -2966,7 +2833,7 @@ type ComponentMatch struct {
 
 func (x *ComponentMatch) Reset() {
 	*x = ComponentMatch{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[30]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2978,7 +2845,7 @@ func (x *ComponentMatch) String() string {
 func (*ComponentMatch) ProtoMessage() {}
 
 func (x *ComponentMatch) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[30]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2991,7 +2858,7 @@ func (x *ComponentMatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ComponentMatch.ProtoReflect.Descriptor instead.
 func (*ComponentMatch) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{30}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ComponentMatch) GetPurl() string {
@@ -3040,7 +2907,7 @@ type WorkloadRef struct {
 
 func (x *WorkloadRef) Reset() {
 	*x = WorkloadRef{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[31]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3052,7 +2919,7 @@ func (x *WorkloadRef) String() string {
 func (*WorkloadRef) ProtoMessage() {}
 
 func (x *WorkloadRef) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[31]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3065,7 +2932,7 @@ func (x *WorkloadRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadRef.ProtoReflect.Descriptor instead.
 func (*WorkloadRef) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{31}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *WorkloadRef) GetEnvironment() string {
@@ -3106,7 +2973,7 @@ type WorkloadSelector struct {
 
 func (x *WorkloadSelector) Reset() {
 	*x = WorkloadSelector{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[32]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3118,7 +2985,7 @@ func (x *WorkloadSelector) String() string {
 func (*WorkloadSelector) ProtoMessage() {}
 
 func (x *WorkloadSelector) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[32]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3131,7 +2998,7 @@ func (x *WorkloadSelector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadSelector.ProtoReflect.Descriptor instead.
 func (*WorkloadSelector) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{32}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *WorkloadSelector) GetWorkloads() []*WorkloadRef {
@@ -3157,7 +3024,7 @@ type SuppressionKey struct {
 
 func (x *SuppressionKey) Reset() {
 	*x = SuppressionKey{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[33]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3169,7 +3036,7 @@ func (x *SuppressionKey) String() string {
 func (*SuppressionKey) ProtoMessage() {}
 
 func (x *SuppressionKey) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[33]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3182,7 +3049,7 @@ func (x *SuppressionKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuppressionKey.ProtoReflect.Descriptor instead.
 func (*SuppressionKey) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{33}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SuppressionKey) GetImageName() string {
@@ -3241,7 +3108,7 @@ type Suppression struct {
 
 func (x *Suppression) Reset() {
 	*x = Suppression{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[34]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3253,7 +3120,7 @@ func (x *Suppression) String() string {
 func (*Suppression) ProtoMessage() {}
 
 func (x *Suppression) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[34]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3266,7 +3133,7 @@ func (x *Suppression) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Suppression.ProtoReflect.Descriptor instead.
 func (*Suppression) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{34}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Suppression) GetTeam() string {
@@ -3350,7 +3217,7 @@ type NewSuppression struct {
 
 func (x *NewSuppression) Reset() {
 	*x = NewSuppression{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[35]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3362,7 +3229,7 @@ func (x *NewSuppression) String() string {
 func (*NewSuppression) ProtoMessage() {}
 
 func (x *NewSuppression) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[35]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3375,7 +3242,7 @@ func (x *NewSuppression) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewSuppression.ProtoReflect.Descriptor instead.
 func (*NewSuppression) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{35}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *NewSuppression) GetKey() *SuppressionKey {
@@ -3412,7 +3279,7 @@ type SetSuppressionsRequest struct {
 
 func (x *SetSuppressionsRequest) Reset() {
 	*x = SetSuppressionsRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[36]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3424,7 +3291,7 @@ func (x *SetSuppressionsRequest) String() string {
 func (*SetSuppressionsRequest) ProtoMessage() {}
 
 func (x *SetSuppressionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[36]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3437,7 +3304,7 @@ func (x *SetSuppressionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSuppressionsRequest.ProtoReflect.Descriptor instead.
 func (*SetSuppressionsRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{36}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SetSuppressionsRequest) GetTeam() string {
@@ -3470,7 +3337,7 @@ type SetSuppressionsResponse struct {
 
 func (x *SetSuppressionsResponse) Reset() {
 	*x = SetSuppressionsResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[37]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3482,7 +3349,7 @@ func (x *SetSuppressionsResponse) String() string {
 func (*SetSuppressionsResponse) ProtoMessage() {}
 
 func (x *SetSuppressionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[37]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3495,7 +3362,7 @@ func (x *SetSuppressionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSuppressionsResponse.ProtoReflect.Descriptor instead.
 func (*SetSuppressionsResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{37}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SetSuppressionsResponse) GetSuppressions() []*Suppression {
@@ -3516,7 +3383,7 @@ type DeleteSuppressionsRequest struct {
 
 func (x *DeleteSuppressionsRequest) Reset() {
 	*x = DeleteSuppressionsRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[38]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3528,7 +3395,7 @@ func (x *DeleteSuppressionsRequest) String() string {
 func (*DeleteSuppressionsRequest) ProtoMessage() {}
 
 func (x *DeleteSuppressionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[38]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3541,7 +3408,7 @@ func (x *DeleteSuppressionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSuppressionsRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSuppressionsRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{38}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DeleteSuppressionsRequest) GetTeam() string {
@@ -3568,7 +3435,7 @@ type DeleteSuppressionsResponse struct {
 
 func (x *DeleteSuppressionsResponse) Reset() {
 	*x = DeleteSuppressionsResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[39]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3580,7 +3447,7 @@ func (x *DeleteSuppressionsResponse) String() string {
 func (*DeleteSuppressionsResponse) ProtoMessage() {}
 
 func (x *DeleteSuppressionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[39]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3593,7 +3460,7 @@ func (x *DeleteSuppressionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSuppressionsResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSuppressionsResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{39}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DeleteSuppressionsResponse) GetDeleted() []*Suppression {
@@ -3624,7 +3491,7 @@ type ListSuppressionsRequest struct {
 
 func (x *ListSuppressionsRequest) Reset() {
 	*x = ListSuppressionsRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[40]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3636,7 +3503,7 @@ func (x *ListSuppressionsRequest) String() string {
 func (*ListSuppressionsRequest) ProtoMessage() {}
 
 func (x *ListSuppressionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[40]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3649,7 +3516,7 @@ func (x *ListSuppressionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSuppressionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSuppressionsRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{40}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListSuppressionsRequest) GetTeam() string {
@@ -3729,7 +3596,7 @@ type ListSuppressionsResponse struct {
 
 func (x *ListSuppressionsResponse) Reset() {
 	*x = ListSuppressionsResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[41]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3741,7 +3608,7 @@ func (x *ListSuppressionsResponse) String() string {
 func (*ListSuppressionsResponse) ProtoMessage() {}
 
 func (x *ListSuppressionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[41]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3754,7 +3621,7 @@ func (x *ListSuppressionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSuppressionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSuppressionsResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{41}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListSuppressionsResponse) GetSuppressions() []*Suppression {
@@ -3797,7 +3664,7 @@ type ForwardV13SSuppressionRequest struct {
 
 func (x *ForwardV13SSuppressionRequest) Reset() {
 	*x = ForwardV13SSuppressionRequest{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[42]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3809,7 +3676,7 @@ func (x *ForwardV13SSuppressionRequest) String() string {
 func (*ForwardV13SSuppressionRequest) ProtoMessage() {}
 
 func (x *ForwardV13SSuppressionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[42]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3822,7 +3689,7 @@ func (x *ForwardV13SSuppressionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardV13SSuppressionRequest.ProtoReflect.Descriptor instead.
 func (*ForwardV13SSuppressionRequest) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{42}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ForwardV13SSuppressionRequest) GetImageName() string {
@@ -3865,7 +3732,7 @@ type V13SAssessment struct {
 
 func (x *V13SAssessment) Reset() {
 	*x = V13SAssessment{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[43]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3877,7 +3744,7 @@ func (x *V13SAssessment) String() string {
 func (*V13SAssessment) ProtoMessage() {}
 
 func (x *V13SAssessment) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[43]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3890,7 +3757,7 @@ func (x *V13SAssessment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use V13SAssessment.ProtoReflect.Descriptor instead.
 func (*V13SAssessment) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{43}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *V13SAssessment) GetState() SuppressionState {
@@ -3932,7 +3799,7 @@ type ForwardV13SSuppressionResponse struct {
 
 func (x *ForwardV13SSuppressionResponse) Reset() {
 	*x = ForwardV13SSuppressionResponse{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[44]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3944,7 +3811,7 @@ func (x *ForwardV13SSuppressionResponse) String() string {
 func (*ForwardV13SSuppressionResponse) ProtoMessage() {}
 
 func (x *ForwardV13SSuppressionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[44]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3957,7 +3824,7 @@ func (x *ForwardV13SSuppressionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardV13SSuppressionResponse.ProtoReflect.Descriptor instead.
 func (*ForwardV13SSuppressionResponse) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{44}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ForwardV13SSuppressionResponse) GetOutcome() ForwardOutcome {
@@ -3992,7 +3859,7 @@ type CountFindingsResponse_Bucket struct {
 
 func (x *CountFindingsResponse_Bucket) Reset() {
 	*x = CountFindingsResponse_Bucket{}
-	mi := &file_v0s_v1_v0s_proto_msgTypes[45]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4004,7 +3871,7 @@ func (x *CountFindingsResponse_Bucket) String() string {
 func (*CountFindingsResponse_Bucket) ProtoMessage() {}
 
 func (x *CountFindingsResponse_Bucket) ProtoReflect() protoreflect.Message {
-	mi := &file_v0s_v1_v0s_proto_msgTypes[45]
+	mi := &file_v0s_v1_v0s_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4017,7 +3884,7 @@ func (x *CountFindingsResponse_Bucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountFindingsResponse_Bucket.ProtoReflect.Descriptor instead.
 func (*CountFindingsResponse_Bucket) Descriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{24, 0}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{23, 0}
 }
 
 func (x *CountFindingsResponse_Bucket) GetKey() string {
@@ -4103,20 +3970,12 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"\n" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\x12;\n" +
 	"\boverview\x18\a \x01(\v2\x1f.v0s.v1.WorkloadOverviewOptionsR\boverview\x12E\n" +
-	"\x11workload_selector\x18\b \x01(\v2\x18.v0s.v1.WorkloadSelectorR\x10workloadSelectorJ\x04\b\x01\x10\x02R\x05teams\"\xb4\x01\n" +
+	"\x11workload_selector\x18\b \x01(\v2\x18.v0s.v1.WorkloadSelectorR\x10workloadSelectorJ\x04\b\x01\x10\x02R\x05teams\"\x91\x01\n" +
 	"\x15ListWorkloadsResponse\x12.\n" +
 	"\tworkloads\x18\x01 \x03(\v2\x10.v0s.v1.WorkloadR\tworkloads\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
-	"\vtotal_count\x18\x04 \x01(\x03H\x00R\n" +
-	"totalCount\x88\x01\x01B\x0e\n" +
-	"\f_total_countJ\x04\b\x03\x10\x04R\acursors\"|\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageTokenJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\acursorsR\vtotal_count\"|\n" +
 	"\x17WorkloadOverviewOptions\x12<\n" +
-	"\x0efinding_filter\x18\x01 \x01(\v2\x15.v0s.v1.FindingFilterR\rfindingFilterJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\raffected_onlyR\border_by\"\xd7\x01\n" +
-	"\x0fWorkloadOrderBy\"O\n" +
-	"\x05Field\x12\x15\n" +
-	"\x11FIELD_UNSPECIFIED\x10\x00\"\x04\b\x01\x10\x01\"\x04\b\x02\x10\x02*\x0eFIELD_WORKLOAD*\x13FIELD_FINDING_COUNT\"Q\n" +
-	"\tDirection\x12\x19\n" +
-	"\x15DIRECTION_UNSPECIFIED\x10\x00\"\x04\b\x01\x10\x01\"\x04\b\x02\x10\x02*\rDIRECTION_ASC*\x0eDIRECTION_DESC:\x02\x18\x01J\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x05fieldR\tdirection\"\x8d\x02\n" +
+	"\x0efinding_filter\x18\x01 \x01(\v2\x15.v0s.v1.FindingFilterR\rfindingFilterJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\raffected_onlyR\border_by\"\x8d\x02\n" +
 	"\x15WorkloadFindingCounts\x12#\n" +
 	"\rfinding_count\x18\x01 \x01(\x03R\ffindingCount\x12<\n" +
 	"\x1aunique_vulnerability_count\x18\x02 \x01(\x03R\x18uniqueVulnerabilityCount\x12L\n" +
@@ -4404,8 +4263,8 @@ func file_v0s_v1_v0s_proto_rawDescGZIP() []byte {
 	return file_v0s_v1_v0s_proto_rawDescData
 }
 
-var file_v0s_v1_v0s_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_v0s_v1_v0s_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_v0s_v1_v0s_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_v0s_v1_v0s_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_v0s_v1_v0s_proto_goTypes = []any{
 	(Severity)(0),                          // 0: v0s.v1.Severity
 	(ImageStatus)(0),                       // 1: v0s.v1.ImageStatus
@@ -4413,147 +4272,144 @@ var file_v0s_v1_v0s_proto_goTypes = []any{
 	(SuppressedFilter)(0),                  // 3: v0s.v1.SuppressedFilter
 	(PageDirection)(0),                     // 4: v0s.v1.PageDirection
 	(ForwardOutcome)(0),                    // 5: v0s.v1.ForwardOutcome
-	(WorkloadOrderBy_Field)(0),             // 6: v0s.v1.WorkloadOrderBy.Field
-	(WorkloadOrderBy_Direction)(0),         // 7: v0s.v1.WorkloadOrderBy.Direction
-	(FindingOrderBy_Field)(0),              // 8: v0s.v1.FindingOrderBy.Field
-	(FindingOrderBy_Direction)(0),          // 9: v0s.v1.FindingOrderBy.Direction
-	(VulnerabilityOrderBy_Field)(0),        // 10: v0s.v1.VulnerabilityOrderBy.Field
-	(VulnerabilityOrderBy_Direction)(0),    // 11: v0s.v1.VulnerabilityOrderBy.Direction
-	(CountFindingsRequest_GroupBy)(0),      // 12: v0s.v1.CountFindingsRequest.GroupBy
-	(*Image)(nil),                          // 13: v0s.v1.Image
-	(*Workload)(nil),                       // 14: v0s.v1.Workload
-	(*FindingFilter)(nil),                  // 15: v0s.v1.FindingFilter
-	(*Finding)(nil),                        // 16: v0s.v1.Finding
-	(*Epss)(nil),                           // 17: v0s.v1.Epss
-	(*ListWorkloadsRequest)(nil),           // 18: v0s.v1.ListWorkloadsRequest
-	(*ListWorkloadsResponse)(nil),          // 19: v0s.v1.ListWorkloadsResponse
-	(*WorkloadOverviewOptions)(nil),        // 20: v0s.v1.WorkloadOverviewOptions
-	(*WorkloadOrderBy)(nil),                // 21: v0s.v1.WorkloadOrderBy
-	(*WorkloadFindingCounts)(nil),          // 22: v0s.v1.WorkloadFindingCounts
-	(*VulnerabilitySeverityCounts)(nil),    // 23: v0s.v1.VulnerabilitySeverityCounts
-	(*GetSummaryRequest)(nil),              // 24: v0s.v1.GetSummaryRequest
-	(*GetSummaryResponse)(nil),             // 25: v0s.v1.GetSummaryResponse
-	(*WorkloadCoverage)(nil),               // 26: v0s.v1.WorkloadCoverage
-	(*PageInfo)(nil),                       // 27: v0s.v1.PageInfo
-	(*ListFindingsRequest)(nil),            // 28: v0s.v1.ListFindingsRequest
-	(*FindingOrderBy)(nil),                 // 29: v0s.v1.FindingOrderBy
-	(*ListFindingsResponse)(nil),           // 30: v0s.v1.ListFindingsResponse
-	(*PackageTypeCount)(nil),               // 31: v0s.v1.PackageTypeCount
-	(*ListVulnerabilitiesRequest)(nil),     // 32: v0s.v1.ListVulnerabilitiesRequest
-	(*VulnerabilityOrderBy)(nil),           // 33: v0s.v1.VulnerabilityOrderBy
-	(*VulnerabilitySummary)(nil),           // 34: v0s.v1.VulnerabilitySummary
-	(*ListVulnerabilitiesResponse)(nil),    // 35: v0s.v1.ListVulnerabilitiesResponse
-	(*CountFindingsRequest)(nil),           // 36: v0s.v1.CountFindingsRequest
-	(*CountFindingsResponse)(nil),          // 37: v0s.v1.CountFindingsResponse
-	(*GetVulnerabilityRequest)(nil),        // 38: v0s.v1.GetVulnerabilityRequest
-	(*GetVulnerabilityResponse)(nil),       // 39: v0s.v1.GetVulnerabilityResponse
-	(*Vulnerability)(nil),                  // 40: v0s.v1.Vulnerability
-	(*SearchComponentsRequest)(nil),        // 41: v0s.v1.SearchComponentsRequest
-	(*SearchComponentsResponse)(nil),       // 42: v0s.v1.SearchComponentsResponse
-	(*ComponentMatch)(nil),                 // 43: v0s.v1.ComponentMatch
-	(*WorkloadRef)(nil),                    // 44: v0s.v1.WorkloadRef
-	(*WorkloadSelector)(nil),               // 45: v0s.v1.WorkloadSelector
-	(*SuppressionKey)(nil),                 // 46: v0s.v1.SuppressionKey
-	(*Suppression)(nil),                    // 47: v0s.v1.Suppression
-	(*NewSuppression)(nil),                 // 48: v0s.v1.NewSuppression
-	(*SetSuppressionsRequest)(nil),         // 49: v0s.v1.SetSuppressionsRequest
-	(*SetSuppressionsResponse)(nil),        // 50: v0s.v1.SetSuppressionsResponse
-	(*DeleteSuppressionsRequest)(nil),      // 51: v0s.v1.DeleteSuppressionsRequest
-	(*DeleteSuppressionsResponse)(nil),     // 52: v0s.v1.DeleteSuppressionsResponse
-	(*ListSuppressionsRequest)(nil),        // 53: v0s.v1.ListSuppressionsRequest
-	(*ListSuppressionsResponse)(nil),       // 54: v0s.v1.ListSuppressionsResponse
-	(*ForwardV13SSuppressionRequest)(nil),  // 55: v0s.v1.ForwardV13sSuppressionRequest
-	(*V13SAssessment)(nil),                 // 56: v0s.v1.V13sAssessment
-	(*ForwardV13SSuppressionResponse)(nil), // 57: v0s.v1.ForwardV13sSuppressionResponse
-	(*CountFindingsResponse_Bucket)(nil),   // 58: v0s.v1.CountFindingsResponse.Bucket
-	(*timestamppb.Timestamp)(nil),          // 59: google.protobuf.Timestamp
+	(FindingOrderBy_Field)(0),              // 6: v0s.v1.FindingOrderBy.Field
+	(FindingOrderBy_Direction)(0),          // 7: v0s.v1.FindingOrderBy.Direction
+	(VulnerabilityOrderBy_Field)(0),        // 8: v0s.v1.VulnerabilityOrderBy.Field
+	(VulnerabilityOrderBy_Direction)(0),    // 9: v0s.v1.VulnerabilityOrderBy.Direction
+	(CountFindingsRequest_GroupBy)(0),      // 10: v0s.v1.CountFindingsRequest.GroupBy
+	(*Image)(nil),                          // 11: v0s.v1.Image
+	(*Workload)(nil),                       // 12: v0s.v1.Workload
+	(*FindingFilter)(nil),                  // 13: v0s.v1.FindingFilter
+	(*Finding)(nil),                        // 14: v0s.v1.Finding
+	(*Epss)(nil),                           // 15: v0s.v1.Epss
+	(*ListWorkloadsRequest)(nil),           // 16: v0s.v1.ListWorkloadsRequest
+	(*ListWorkloadsResponse)(nil),          // 17: v0s.v1.ListWorkloadsResponse
+	(*WorkloadOverviewOptions)(nil),        // 18: v0s.v1.WorkloadOverviewOptions
+	(*WorkloadFindingCounts)(nil),          // 19: v0s.v1.WorkloadFindingCounts
+	(*VulnerabilitySeverityCounts)(nil),    // 20: v0s.v1.VulnerabilitySeverityCounts
+	(*GetSummaryRequest)(nil),              // 21: v0s.v1.GetSummaryRequest
+	(*GetSummaryResponse)(nil),             // 22: v0s.v1.GetSummaryResponse
+	(*WorkloadCoverage)(nil),               // 23: v0s.v1.WorkloadCoverage
+	(*PageInfo)(nil),                       // 24: v0s.v1.PageInfo
+	(*ListFindingsRequest)(nil),            // 25: v0s.v1.ListFindingsRequest
+	(*FindingOrderBy)(nil),                 // 26: v0s.v1.FindingOrderBy
+	(*ListFindingsResponse)(nil),           // 27: v0s.v1.ListFindingsResponse
+	(*PackageTypeCount)(nil),               // 28: v0s.v1.PackageTypeCount
+	(*ListVulnerabilitiesRequest)(nil),     // 29: v0s.v1.ListVulnerabilitiesRequest
+	(*VulnerabilityOrderBy)(nil),           // 30: v0s.v1.VulnerabilityOrderBy
+	(*VulnerabilitySummary)(nil),           // 31: v0s.v1.VulnerabilitySummary
+	(*ListVulnerabilitiesResponse)(nil),    // 32: v0s.v1.ListVulnerabilitiesResponse
+	(*CountFindingsRequest)(nil),           // 33: v0s.v1.CountFindingsRequest
+	(*CountFindingsResponse)(nil),          // 34: v0s.v1.CountFindingsResponse
+	(*GetVulnerabilityRequest)(nil),        // 35: v0s.v1.GetVulnerabilityRequest
+	(*GetVulnerabilityResponse)(nil),       // 36: v0s.v1.GetVulnerabilityResponse
+	(*Vulnerability)(nil),                  // 37: v0s.v1.Vulnerability
+	(*SearchComponentsRequest)(nil),        // 38: v0s.v1.SearchComponentsRequest
+	(*SearchComponentsResponse)(nil),       // 39: v0s.v1.SearchComponentsResponse
+	(*ComponentMatch)(nil),                 // 40: v0s.v1.ComponentMatch
+	(*WorkloadRef)(nil),                    // 41: v0s.v1.WorkloadRef
+	(*WorkloadSelector)(nil),               // 42: v0s.v1.WorkloadSelector
+	(*SuppressionKey)(nil),                 // 43: v0s.v1.SuppressionKey
+	(*Suppression)(nil),                    // 44: v0s.v1.Suppression
+	(*NewSuppression)(nil),                 // 45: v0s.v1.NewSuppression
+	(*SetSuppressionsRequest)(nil),         // 46: v0s.v1.SetSuppressionsRequest
+	(*SetSuppressionsResponse)(nil),        // 47: v0s.v1.SetSuppressionsResponse
+	(*DeleteSuppressionsRequest)(nil),      // 48: v0s.v1.DeleteSuppressionsRequest
+	(*DeleteSuppressionsResponse)(nil),     // 49: v0s.v1.DeleteSuppressionsResponse
+	(*ListSuppressionsRequest)(nil),        // 50: v0s.v1.ListSuppressionsRequest
+	(*ListSuppressionsResponse)(nil),       // 51: v0s.v1.ListSuppressionsResponse
+	(*ForwardV13SSuppressionRequest)(nil),  // 52: v0s.v1.ForwardV13sSuppressionRequest
+	(*V13SAssessment)(nil),                 // 53: v0s.v1.V13sAssessment
+	(*ForwardV13SSuppressionResponse)(nil), // 54: v0s.v1.ForwardV13sSuppressionResponse
+	(*CountFindingsResponse_Bucket)(nil),   // 55: v0s.v1.CountFindingsResponse.Bucket
+	(*timestamppb.Timestamp)(nil),          // 56: google.protobuf.Timestamp
 }
 var file_v0s_v1_v0s_proto_depIdxs = []int32{
 	1,  // 0: v0s.v1.Image.status:type_name -> v0s.v1.ImageStatus
-	59, // 1: v0s.v1.Image.scanned_at:type_name -> google.protobuf.Timestamp
-	13, // 2: v0s.v1.Workload.image:type_name -> v0s.v1.Image
-	22, // 3: v0s.v1.Workload.finding_counts:type_name -> v0s.v1.WorkloadFindingCounts
+	56, // 1: v0s.v1.Image.scanned_at:type_name -> google.protobuf.Timestamp
+	11, // 2: v0s.v1.Workload.image:type_name -> v0s.v1.Image
+	19, // 3: v0s.v1.Workload.finding_counts:type_name -> v0s.v1.WorkloadFindingCounts
 	0,  // 4: v0s.v1.FindingFilter.severities:type_name -> v0s.v1.Severity
 	3,  // 5: v0s.v1.FindingFilter.suppressed:type_name -> v0s.v1.SuppressedFilter
-	44, // 6: v0s.v1.Finding.workload:type_name -> v0s.v1.WorkloadRef
-	13, // 7: v0s.v1.Finding.image:type_name -> v0s.v1.Image
+	41, // 6: v0s.v1.Finding.workload:type_name -> v0s.v1.WorkloadRef
+	11, // 7: v0s.v1.Finding.image:type_name -> v0s.v1.Image
 	0,  // 8: v0s.v1.Finding.severity:type_name -> v0s.v1.Severity
-	17, // 9: v0s.v1.Finding.epss:type_name -> v0s.v1.Epss
-	47, // 10: v0s.v1.Finding.suppression:type_name -> v0s.v1.Suppression
-	20, // 11: v0s.v1.ListWorkloadsRequest.overview:type_name -> v0s.v1.WorkloadOverviewOptions
-	45, // 12: v0s.v1.ListWorkloadsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	14, // 13: v0s.v1.ListWorkloadsResponse.workloads:type_name -> v0s.v1.Workload
-	15, // 14: v0s.v1.WorkloadOverviewOptions.finding_filter:type_name -> v0s.v1.FindingFilter
-	23, // 15: v0s.v1.WorkloadFindingCounts.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
-	45, // 16: v0s.v1.GetSummaryRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	15, // 17: v0s.v1.GetSummaryRequest.finding_filter:type_name -> v0s.v1.FindingFilter
-	23, // 18: v0s.v1.GetSummaryResponse.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
-	26, // 19: v0s.v1.GetSummaryResponse.coverage:type_name -> v0s.v1.WorkloadCoverage
-	15, // 20: v0s.v1.ListFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
-	29, // 21: v0s.v1.ListFindingsRequest.order_by:type_name -> v0s.v1.FindingOrderBy
-	45, // 22: v0s.v1.ListFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	15, // 9: v0s.v1.Finding.epss:type_name -> v0s.v1.Epss
+	44, // 10: v0s.v1.Finding.suppression:type_name -> v0s.v1.Suppression
+	18, // 11: v0s.v1.ListWorkloadsRequest.overview:type_name -> v0s.v1.WorkloadOverviewOptions
+	42, // 12: v0s.v1.ListWorkloadsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	12, // 13: v0s.v1.ListWorkloadsResponse.workloads:type_name -> v0s.v1.Workload
+	13, // 14: v0s.v1.WorkloadOverviewOptions.finding_filter:type_name -> v0s.v1.FindingFilter
+	20, // 15: v0s.v1.WorkloadFindingCounts.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
+	42, // 16: v0s.v1.GetSummaryRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	13, // 17: v0s.v1.GetSummaryRequest.finding_filter:type_name -> v0s.v1.FindingFilter
+	20, // 18: v0s.v1.GetSummaryResponse.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
+	23, // 19: v0s.v1.GetSummaryResponse.coverage:type_name -> v0s.v1.WorkloadCoverage
+	13, // 20: v0s.v1.ListFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
+	26, // 21: v0s.v1.ListFindingsRequest.order_by:type_name -> v0s.v1.FindingOrderBy
+	42, // 22: v0s.v1.ListFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
 	4,  // 23: v0s.v1.ListFindingsRequest.page_direction:type_name -> v0s.v1.PageDirection
-	8,  // 24: v0s.v1.FindingOrderBy.field:type_name -> v0s.v1.FindingOrderBy.Field
-	9,  // 25: v0s.v1.FindingOrderBy.direction:type_name -> v0s.v1.FindingOrderBy.Direction
-	16, // 26: v0s.v1.ListFindingsResponse.findings:type_name -> v0s.v1.Finding
-	31, // 27: v0s.v1.ListFindingsResponse.package_type_counts:type_name -> v0s.v1.PackageTypeCount
-	27, // 28: v0s.v1.ListFindingsResponse.page_info:type_name -> v0s.v1.PageInfo
-	15, // 29: v0s.v1.ListVulnerabilitiesRequest.filter:type_name -> v0s.v1.FindingFilter
-	33, // 30: v0s.v1.ListVulnerabilitiesRequest.order_by:type_name -> v0s.v1.VulnerabilityOrderBy
-	45, // 31: v0s.v1.ListVulnerabilitiesRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	6,  // 24: v0s.v1.FindingOrderBy.field:type_name -> v0s.v1.FindingOrderBy.Field
+	7,  // 25: v0s.v1.FindingOrderBy.direction:type_name -> v0s.v1.FindingOrderBy.Direction
+	14, // 26: v0s.v1.ListFindingsResponse.findings:type_name -> v0s.v1.Finding
+	28, // 27: v0s.v1.ListFindingsResponse.package_type_counts:type_name -> v0s.v1.PackageTypeCount
+	24, // 28: v0s.v1.ListFindingsResponse.page_info:type_name -> v0s.v1.PageInfo
+	13, // 29: v0s.v1.ListVulnerabilitiesRequest.filter:type_name -> v0s.v1.FindingFilter
+	30, // 30: v0s.v1.ListVulnerabilitiesRequest.order_by:type_name -> v0s.v1.VulnerabilityOrderBy
+	42, // 31: v0s.v1.ListVulnerabilitiesRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
 	4,  // 32: v0s.v1.ListVulnerabilitiesRequest.page_direction:type_name -> v0s.v1.PageDirection
-	10, // 33: v0s.v1.VulnerabilityOrderBy.field:type_name -> v0s.v1.VulnerabilityOrderBy.Field
-	11, // 34: v0s.v1.VulnerabilityOrderBy.direction:type_name -> v0s.v1.VulnerabilityOrderBy.Direction
+	8,  // 33: v0s.v1.VulnerabilityOrderBy.field:type_name -> v0s.v1.VulnerabilityOrderBy.Field
+	9,  // 34: v0s.v1.VulnerabilityOrderBy.direction:type_name -> v0s.v1.VulnerabilityOrderBy.Direction
 	0,  // 35: v0s.v1.VulnerabilitySummary.severity:type_name -> v0s.v1.Severity
-	34, // 36: v0s.v1.ListVulnerabilitiesResponse.vulnerabilities:type_name -> v0s.v1.VulnerabilitySummary
-	27, // 37: v0s.v1.ListVulnerabilitiesResponse.page_info:type_name -> v0s.v1.PageInfo
-	15, // 38: v0s.v1.CountFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
-	12, // 39: v0s.v1.CountFindingsRequest.group_by:type_name -> v0s.v1.CountFindingsRequest.GroupBy
-	45, // 40: v0s.v1.CountFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	58, // 41: v0s.v1.CountFindingsResponse.buckets:type_name -> v0s.v1.CountFindingsResponse.Bucket
-	40, // 42: v0s.v1.GetVulnerabilityResponse.vulnerability:type_name -> v0s.v1.Vulnerability
-	17, // 43: v0s.v1.Vulnerability.epss:type_name -> v0s.v1.Epss
-	43, // 44: v0s.v1.SearchComponentsResponse.matches:type_name -> v0s.v1.ComponentMatch
-	13, // 45: v0s.v1.ComponentMatch.image:type_name -> v0s.v1.Image
-	44, // 46: v0s.v1.ComponentMatch.workloads:type_name -> v0s.v1.WorkloadRef
-	44, // 47: v0s.v1.WorkloadSelector.workloads:type_name -> v0s.v1.WorkloadRef
+	31, // 36: v0s.v1.ListVulnerabilitiesResponse.vulnerabilities:type_name -> v0s.v1.VulnerabilitySummary
+	24, // 37: v0s.v1.ListVulnerabilitiesResponse.page_info:type_name -> v0s.v1.PageInfo
+	13, // 38: v0s.v1.CountFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
+	10, // 39: v0s.v1.CountFindingsRequest.group_by:type_name -> v0s.v1.CountFindingsRequest.GroupBy
+	42, // 40: v0s.v1.CountFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	55, // 41: v0s.v1.CountFindingsResponse.buckets:type_name -> v0s.v1.CountFindingsResponse.Bucket
+	37, // 42: v0s.v1.GetVulnerabilityResponse.vulnerability:type_name -> v0s.v1.Vulnerability
+	15, // 43: v0s.v1.Vulnerability.epss:type_name -> v0s.v1.Epss
+	40, // 44: v0s.v1.SearchComponentsResponse.matches:type_name -> v0s.v1.ComponentMatch
+	11, // 45: v0s.v1.ComponentMatch.image:type_name -> v0s.v1.Image
+	41, // 46: v0s.v1.ComponentMatch.workloads:type_name -> v0s.v1.WorkloadRef
+	41, // 47: v0s.v1.WorkloadSelector.workloads:type_name -> v0s.v1.WorkloadRef
 	2,  // 48: v0s.v1.Suppression.state:type_name -> v0s.v1.SuppressionState
-	59, // 49: v0s.v1.Suppression.updated_at:type_name -> google.protobuf.Timestamp
-	46, // 50: v0s.v1.NewSuppression.key:type_name -> v0s.v1.SuppressionKey
+	56, // 49: v0s.v1.Suppression.updated_at:type_name -> google.protobuf.Timestamp
+	43, // 50: v0s.v1.NewSuppression.key:type_name -> v0s.v1.SuppressionKey
 	2,  // 51: v0s.v1.NewSuppression.state:type_name -> v0s.v1.SuppressionState
-	48, // 52: v0s.v1.SetSuppressionsRequest.suppressions:type_name -> v0s.v1.NewSuppression
-	47, // 53: v0s.v1.SetSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
-	46, // 54: v0s.v1.DeleteSuppressionsRequest.keys:type_name -> v0s.v1.SuppressionKey
-	47, // 55: v0s.v1.DeleteSuppressionsResponse.deleted:type_name -> v0s.v1.Suppression
+	45, // 52: v0s.v1.SetSuppressionsRequest.suppressions:type_name -> v0s.v1.NewSuppression
+	44, // 53: v0s.v1.SetSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
+	43, // 54: v0s.v1.DeleteSuppressionsRequest.keys:type_name -> v0s.v1.SuppressionKey
+	44, // 55: v0s.v1.DeleteSuppressionsResponse.deleted:type_name -> v0s.v1.Suppression
 	4,  // 56: v0s.v1.ListSuppressionsRequest.page_direction:type_name -> v0s.v1.PageDirection
-	47, // 57: v0s.v1.ListSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
-	27, // 58: v0s.v1.ListSuppressionsResponse.page_info:type_name -> v0s.v1.PageInfo
-	56, // 59: v0s.v1.ForwardV13sSuppressionRequest.assessment:type_name -> v0s.v1.V13sAssessment
+	44, // 57: v0s.v1.ListSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
+	24, // 58: v0s.v1.ListSuppressionsResponse.page_info:type_name -> v0s.v1.PageInfo
+	53, // 59: v0s.v1.ForwardV13sSuppressionRequest.assessment:type_name -> v0s.v1.V13sAssessment
 	2,  // 60: v0s.v1.V13sAssessment.state:type_name -> v0s.v1.SuppressionState
-	59, // 61: v0s.v1.V13sAssessment.updated_at:type_name -> google.protobuf.Timestamp
+	56, // 61: v0s.v1.V13sAssessment.updated_at:type_name -> google.protobuf.Timestamp
 	5,  // 62: v0s.v1.ForwardV13sSuppressionResponse.outcome:type_name -> v0s.v1.ForwardOutcome
-	18, // 63: v0s.v1.VulnerabilityService.ListWorkloads:input_type -> v0s.v1.ListWorkloadsRequest
-	28, // 64: v0s.v1.VulnerabilityService.ListFindings:input_type -> v0s.v1.ListFindingsRequest
-	32, // 65: v0s.v1.VulnerabilityService.ListVulnerabilities:input_type -> v0s.v1.ListVulnerabilitiesRequest
-	36, // 66: v0s.v1.VulnerabilityService.CountFindings:input_type -> v0s.v1.CountFindingsRequest
-	24, // 67: v0s.v1.VulnerabilityService.GetSummary:input_type -> v0s.v1.GetSummaryRequest
-	38, // 68: v0s.v1.VulnerabilityService.GetVulnerability:input_type -> v0s.v1.GetVulnerabilityRequest
-	41, // 69: v0s.v1.VulnerabilityService.SearchComponents:input_type -> v0s.v1.SearchComponentsRequest
-	49, // 70: v0s.v1.SuppressionService.SetSuppressions:input_type -> v0s.v1.SetSuppressionsRequest
-	51, // 71: v0s.v1.SuppressionService.DeleteSuppressions:input_type -> v0s.v1.DeleteSuppressionsRequest
-	53, // 72: v0s.v1.SuppressionService.ListSuppressions:input_type -> v0s.v1.ListSuppressionsRequest
-	55, // 73: v0s.v1.SuppressionService.ForwardV13sSuppression:input_type -> v0s.v1.ForwardV13sSuppressionRequest
-	19, // 74: v0s.v1.VulnerabilityService.ListWorkloads:output_type -> v0s.v1.ListWorkloadsResponse
-	30, // 75: v0s.v1.VulnerabilityService.ListFindings:output_type -> v0s.v1.ListFindingsResponse
-	35, // 76: v0s.v1.VulnerabilityService.ListVulnerabilities:output_type -> v0s.v1.ListVulnerabilitiesResponse
-	37, // 77: v0s.v1.VulnerabilityService.CountFindings:output_type -> v0s.v1.CountFindingsResponse
-	25, // 78: v0s.v1.VulnerabilityService.GetSummary:output_type -> v0s.v1.GetSummaryResponse
-	39, // 79: v0s.v1.VulnerabilityService.GetVulnerability:output_type -> v0s.v1.GetVulnerabilityResponse
-	42, // 80: v0s.v1.VulnerabilityService.SearchComponents:output_type -> v0s.v1.SearchComponentsResponse
-	50, // 81: v0s.v1.SuppressionService.SetSuppressions:output_type -> v0s.v1.SetSuppressionsResponse
-	52, // 82: v0s.v1.SuppressionService.DeleteSuppressions:output_type -> v0s.v1.DeleteSuppressionsResponse
-	54, // 83: v0s.v1.SuppressionService.ListSuppressions:output_type -> v0s.v1.ListSuppressionsResponse
-	57, // 84: v0s.v1.SuppressionService.ForwardV13sSuppression:output_type -> v0s.v1.ForwardV13sSuppressionResponse
+	16, // 63: v0s.v1.VulnerabilityService.ListWorkloads:input_type -> v0s.v1.ListWorkloadsRequest
+	25, // 64: v0s.v1.VulnerabilityService.ListFindings:input_type -> v0s.v1.ListFindingsRequest
+	29, // 65: v0s.v1.VulnerabilityService.ListVulnerabilities:input_type -> v0s.v1.ListVulnerabilitiesRequest
+	33, // 66: v0s.v1.VulnerabilityService.CountFindings:input_type -> v0s.v1.CountFindingsRequest
+	21, // 67: v0s.v1.VulnerabilityService.GetSummary:input_type -> v0s.v1.GetSummaryRequest
+	35, // 68: v0s.v1.VulnerabilityService.GetVulnerability:input_type -> v0s.v1.GetVulnerabilityRequest
+	38, // 69: v0s.v1.VulnerabilityService.SearchComponents:input_type -> v0s.v1.SearchComponentsRequest
+	46, // 70: v0s.v1.SuppressionService.SetSuppressions:input_type -> v0s.v1.SetSuppressionsRequest
+	48, // 71: v0s.v1.SuppressionService.DeleteSuppressions:input_type -> v0s.v1.DeleteSuppressionsRequest
+	50, // 72: v0s.v1.SuppressionService.ListSuppressions:input_type -> v0s.v1.ListSuppressionsRequest
+	52, // 73: v0s.v1.SuppressionService.ForwardV13sSuppression:input_type -> v0s.v1.ForwardV13sSuppressionRequest
+	17, // 74: v0s.v1.VulnerabilityService.ListWorkloads:output_type -> v0s.v1.ListWorkloadsResponse
+	27, // 75: v0s.v1.VulnerabilityService.ListFindings:output_type -> v0s.v1.ListFindingsResponse
+	32, // 76: v0s.v1.VulnerabilityService.ListVulnerabilities:output_type -> v0s.v1.ListVulnerabilitiesResponse
+	34, // 77: v0s.v1.VulnerabilityService.CountFindings:output_type -> v0s.v1.CountFindingsResponse
+	22, // 78: v0s.v1.VulnerabilityService.GetSummary:output_type -> v0s.v1.GetSummaryResponse
+	36, // 79: v0s.v1.VulnerabilityService.GetVulnerability:output_type -> v0s.v1.GetVulnerabilityResponse
+	39, // 80: v0s.v1.VulnerabilityService.SearchComponents:output_type -> v0s.v1.SearchComponentsResponse
+	47, // 81: v0s.v1.SuppressionService.SetSuppressions:output_type -> v0s.v1.SetSuppressionsResponse
+	49, // 82: v0s.v1.SuppressionService.DeleteSuppressions:output_type -> v0s.v1.DeleteSuppressionsResponse
+	51, // 83: v0s.v1.SuppressionService.ListSuppressions:output_type -> v0s.v1.ListSuppressionsResponse
+	54, // 84: v0s.v1.SuppressionService.ForwardV13sSuppression:output_type -> v0s.v1.ForwardV13sSuppressionResponse
 	74, // [74:85] is the sub-list for method output_type
 	63, // [63:74] is the sub-list for method input_type
 	63, // [63:63] is the sub-list for extension type_name
@@ -4566,16 +4422,15 @@ func file_v0s_v1_v0s_proto_init() {
 	if File_v0s_v1_v0s_proto != nil {
 		return
 	}
-	file_v0s_v1_v0s_proto_msgTypes[6].OneofWrappers = []any{}
-	file_v0s_v1_v0s_proto_msgTypes[15].OneofWrappers = []any{}
-	file_v0s_v1_v0s_proto_msgTypes[19].OneofWrappers = []any{}
+	file_v0s_v1_v0s_proto_msgTypes[14].OneofWrappers = []any{}
+	file_v0s_v1_v0s_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_v0s_v1_v0s_proto_rawDesc), len(file_v0s_v1_v0s_proto_rawDesc)),
-			NumEnums:      13,
-			NumMessages:   46,
+			NumEnums:      11,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

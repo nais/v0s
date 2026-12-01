@@ -47,7 +47,7 @@ func TestWorkloadOverviewContract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if resp.TotalCount == nil || resp.GetTotalCount() != 9 || len(resp.GetWorkloads()) > int(size) {
+			if len(resp.GetWorkloads()) > int(size) {
 				t.Fatalf("page metadata: %v", resp)
 			}
 			for _, w := range resp.GetWorkloads() {
@@ -116,7 +116,7 @@ func TestWorkloadOverviewContract(t *testing.T) {
 func TestWorkloadOverviewSelectionAndFilters(t *testing.T) {
 	s := newWorkloadOverviewServer(t)
 	one, err := s.ListWorkloads(t.Context(), &v0sv1.ListWorkloadsRequest{Team: "team", Environment: "dev", Workload: "app", Overview: &v0sv1.WorkloadOverviewOptions{}})
-	if err != nil || one.GetTotalCount() != 1 || len(one.GetWorkloads()) != 1 {
+	if err != nil || len(one.GetWorkloads()) != 1 {
 		t.Fatalf("existing scope selection: %v, %v", one, err)
 	}
 }
@@ -148,8 +148,8 @@ func TestWorkloadOverviewBatchContinuesPastPageLimit(t *testing.T) {
 	var got int
 	for _, size := range []int{1000, 1} {
 		resp, err := client.ListWorkloads(t.Context(), req)
-		if err != nil || resp.TotalCount == nil || resp.GetTotalCount() != batchSize || len(resp.GetWorkloads()) != size {
-			t.Fatalf("batch page: %d rows, total %d, error %v", len(resp.GetWorkloads()), resp.GetTotalCount(), err)
+		if err != nil || len(resp.GetWorkloads()) != size {
+			t.Fatalf("batch page: %d rows, error %v", len(resp.GetWorkloads()), err)
 		}
 		for _, w := range resp.GetWorkloads() {
 			c := w.GetFindingCounts()
@@ -196,7 +196,7 @@ func TestWorkloadOverviewErrorsAndLegacy(t *testing.T) {
 	}
 	legacy, err := s.ListWorkloads(t.Context(), &v0sv1.ListWorkloadsRequest{PageSize: 1})
 	wantLegacyToken := base64.RawURLEncoding.EncodeToString([]byte(`{"e":"dev","t":"team","w":"app"}`))
-	if err != nil || legacy.GetNextPageToken() != wantLegacyToken || legacy.TotalCount != nil || legacy.GetWorkloads()[0].GetFindingCounts() != nil {
+	if err != nil || legacy.GetNextPageToken() != wantLegacyToken || legacy.GetWorkloads()[0].GetFindingCounts() != nil {
 		t.Fatalf("legacy response changed: %v, %v", legacy, err)
 	}
 	if _, err := s.ListWorkloads(t.Context(), &v0sv1.ListWorkloadsRequest{PageToken: wantLegacyToken}); err != nil {
