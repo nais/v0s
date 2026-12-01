@@ -71,6 +71,13 @@ Kubernetes API egress; v0s needs no API-server or Service-IP CIDR inputs. The
 default is three PostgreSQL instances with 10Gi per instance and required node
 anti-affinity. Review sizing and eligible nodes before rollout.
 
+For a tenant-specific memory change, set `postgresql.resources.requests.memory`
+and `postgresql.resources.limits.memory` on that tenant's v0s management feature
+assignment. The defaults remain `256Mi` and `512Mi` per database instance.
+These settings do not change the v0s application container or an independently
+managed database. Check capacity on eligible nodes and plan for a possible
+rolling restart or switchover before applying the override.
+
 To retain an existing independent database, set `postgresqlEnabled=false` and
 keep `database.clusterName` unchanged. That mode creates no Cluster and does
 not adopt or replace the existing database. Prepare its runtime read/write role

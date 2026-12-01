@@ -44,6 +44,18 @@ values:
     config:
       type: string
 
+  postgresql.resources.requests.memory:
+    displayName: PostgreSQL memory request per instance
+    description: Defaults to 256Mi. Applies only to the chart-managed database.
+    config:
+      type: string
+
+  postgresql.resources.limits.memory:
+    displayName: PostgreSQL memory limit per instance
+    description: Defaults to 512Mi. Applies only to the chart-managed database.
+    config:
+      type: string
+
   database.clusterName:
     displayName: Existing CNPG cluster
     description: Used only when postgresqlEnabled=false; supply separate runtime and owner Secrets in the release namespace.
