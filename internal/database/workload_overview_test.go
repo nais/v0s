@@ -55,7 +55,7 @@ func TestWorkloadOverviewCountsAndCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list.TotalCount != 11 || len(list.Workloads) != len(legacy) {
+	if len(list.Workloads) != 11 || len(list.Workloads) != len(legacy) {
 		t.Fatalf("selection: %+v", list)
 	}
 	coverage := map[string]v0s.ImageStatus{
@@ -126,7 +126,7 @@ func TestWorkloadOverviewFilters(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if list.TotalCount != 11 || len(list.Workloads) != 11 || list.Workloads[0].Counts != tt.counts {
+			if len(list.Workloads) != 11 || list.Workloads[0].Counts != tt.counts {
 				t.Fatalf("finding filter changed selection/counts: %+v, want first %+v", list, tt.counts)
 			}
 		})
@@ -142,7 +142,7 @@ func TestWorkloadOverviewFilters(t *testing.T) {
 		{selection: database.WorkloadFilter{Teams: []string{"a"}, Environment: "e1", Workload: "app"}, total: 1},
 	} {
 		list, err := db.ListWorkloadOverview(t.Context(), tt.selection, database.Page{}, database.FindingFilter{})
-		if err != nil || list.TotalCount != tt.total || int64(len(list.Workloads)) != tt.total {
+		if err != nil || int64(len(list.Workloads)) != tt.total {
 			t.Fatalf("selection %+v: %+v, %v", tt.selection, list, err)
 		}
 	}
@@ -156,18 +156,18 @@ func TestWorkloadOverviewPaginationAndDeletion(t *testing.T) {
 	db := newWorkloadOverviewFixture(t)
 	want := []string{"e1/a/app", "e1/a/clean", "e1/a/failed", "e1/a/missing", "e1/a/pending", "e1/a/rescan-failed", "e1/a/scan-failed", "e1/a/unresolved", "e1/a/worker", "e1/b/app", "e2/a/app"}
 	first, err := db.ListWorkloadOverview(t.Context(), database.WorkloadFilter{}, database.Page{Size: 2}, database.FindingFilter{})
-	if err != nil || first.TotalCount != int64(len(want)) || first.NextPageToken == "" || !slices.Equal(workloadOverviewKeys(first.Workloads), want[:2]) {
+	if err != nil || first.NextPageToken == "" || !slices.Equal(workloadOverviewKeys(first.Workloads), want[:2]) {
 		t.Fatalf("first page: %+v, %v", first, err)
 	}
 	exec(t, db, `DELETE FROM workloads WHERE environment='e1' AND team='a' AND name='clean'`)
 	page := database.Page{Token: first.NextPageToken}
 	resumed, err := db.ListWorkloadOverview(t.Context(), database.WorkloadFilter{}, page, database.FindingFilter{})
-	if err != nil || resumed.TotalCount != 10 || resumed.NextPageToken != "" || !slices.Equal(workloadOverviewKeys(resumed.Workloads), want[2:]) {
+	if err != nil || resumed.NextPageToken != "" || !slices.Equal(workloadOverviewKeys(resumed.Workloads), want[2:]) {
 		t.Fatalf("deleted boundary: %+v, %v", resumed, err)
 	}
 	exec(t, db, `DELETE FROM workloads WHERE NOT (environment='e1' AND team='a' AND name='app')`)
 	empty, err := db.ListWorkloadOverview(t.Context(), database.WorkloadFilter{}, page, database.FindingFilter{})
-	if err != nil || empty.TotalCount != 1 || len(empty.Workloads) != 0 || empty.NextPageToken != "" {
+	if err != nil || len(empty.Workloads) != 0 || empty.NextPageToken != "" {
 		t.Fatalf("empty continuation: %+v, %v", empty, err)
 	}
 }

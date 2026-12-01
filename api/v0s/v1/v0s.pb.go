@@ -1232,9 +1232,6 @@ type ListWorkloadsResponse struct {
 	// not page size. Invalid or incompatible tokens return InvalidArgument;
 	// restart without a token. Plain workload tokens are not interchangeable.
 	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	// Overview mode only: size of the full workload selection, even on empty
-	// pages. Retained because nais/api checks field presence for overview support.
-	TotalCount    *int64 `protobuf:"varint,4,opt,name=total_count,json=totalCount,proto3,oneof" json:"total_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1281,13 +1278,6 @@ func (x *ListWorkloadsResponse) GetNextPageToken() string {
 		return x.NextPageToken
 	}
 	return ""
-}
-
-func (x *ListWorkloadsResponse) GetTotalCount() int64 {
-	if x != nil && x.TotalCount != nil {
-		return *x.TotalCount
-	}
-	return 0
 }
 
 type WorkloadOverviewOptions struct {
@@ -3980,13 +3970,10 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"\n" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\x12;\n" +
 	"\boverview\x18\a \x01(\v2\x1f.v0s.v1.WorkloadOverviewOptionsR\boverview\x12E\n" +
-	"\x11workload_selector\x18\b \x01(\v2\x18.v0s.v1.WorkloadSelectorR\x10workloadSelectorJ\x04\b\x01\x10\x02R\x05teams\"\xb4\x01\n" +
+	"\x11workload_selector\x18\b \x01(\v2\x18.v0s.v1.WorkloadSelectorR\x10workloadSelectorJ\x04\b\x01\x10\x02R\x05teams\"\x91\x01\n" +
 	"\x15ListWorkloadsResponse\x12.\n" +
 	"\tworkloads\x18\x01 \x03(\v2\x10.v0s.v1.WorkloadR\tworkloads\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
-	"\vtotal_count\x18\x04 \x01(\x03H\x00R\n" +
-	"totalCount\x88\x01\x01B\x0e\n" +
-	"\f_total_countJ\x04\b\x03\x10\x04R\acursors\"|\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageTokenJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\acursorsR\vtotal_count\"|\n" +
 	"\x17WorkloadOverviewOptions\x12<\n" +
 	"\x0efinding_filter\x18\x01 \x01(\v2\x15.v0s.v1.FindingFilterR\rfindingFilterJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\raffected_onlyR\border_by\"\x8d\x02\n" +
 	"\x15WorkloadFindingCounts\x12#\n" +
@@ -4435,7 +4422,6 @@ func file_v0s_v1_v0s_proto_init() {
 	if File_v0s_v1_v0s_proto != nil {
 		return
 	}
-	file_v0s_v1_v0s_proto_msgTypes[6].OneofWrappers = []any{}
 	file_v0s_v1_v0s_proto_msgTypes[14].OneofWrappers = []any{}
 	file_v0s_v1_v0s_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}

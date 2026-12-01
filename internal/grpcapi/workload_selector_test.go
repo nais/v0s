@@ -93,8 +93,10 @@ func TestWorkloadSelectorOverGRPC(t *testing.T) {
 				for _, w := range resp.GetWorkloads() {
 					workloads = append(workloads, w.Environment+"/"+w.Team+"/"+w.Name)
 				}
-				if resp.TotalCount != nil {
-					t.Fatal("selector implicitly enabled overview mode")
+				for _, w := range resp.GetWorkloads() {
+					if w.GetFindingCounts() != nil {
+						t.Fatal("selector implicitly enabled overview mode")
+					}
 				}
 				if resp.GetNextPageToken() == "" {
 					break
@@ -175,7 +177,7 @@ func TestWorkloadSelectorOverGRPC(t *testing.T) {
 			var got int
 			for range 10 {
 				resp, err := client.ListWorkloads(t.Context(), req)
-				if err != nil || resp.TotalCount == nil || resp.GetTotalCount() != int64(tt.workloads) {
+				if err != nil {
 					t.Fatalf("overview: %v, %v", resp, err)
 				}
 				got += len(resp.GetWorkloads())
@@ -226,7 +228,7 @@ func TestWorkloadSelectorGRPCIntersections(t *testing.T) {
 		}
 	}
 	resp, err := client.ListWorkloads(t.Context(), &v0sv1.ListWorkloadsRequest{Team: "team", WorkloadSelector: selector, Overview: &v0sv1.WorkloadOverviewOptions{FindingFilter: &v0sv1.FindingFilter{PackageType: "missing"}}})
-	if err != nil || resp.GetTotalCount() != 4 || len(resp.GetWorkloads()) != 4 {
+	if err != nil || len(resp.GetWorkloads()) != 4 {
 		t.Fatalf("scope/zero-count intersection: %v, %v", resp, err)
 	}
 }
@@ -437,7 +439,7 @@ func TestWorkloadSelectorGRPCSize(t *testing.T) {
 	}
 	selector.Workloads = append(selector.Workloads, apiWorkloadSelector().Workloads...)
 	resp, err := client.ListWorkloads(t.Context(), &v0sv1.ListWorkloadsRequest{WorkloadSelector: selector, Overview: &v0sv1.WorkloadOverviewOptions{}})
-	if err != nil || resp.GetTotalCount() != 5 || len(resp.GetWorkloads()) != 5 {
+	if err != nil || len(resp.GetWorkloads()) != 5 {
 		t.Fatalf("large selection: %v, %v", resp, err)
 	}
 	oversized := &v0sv1.WorkloadSelector{Workloads: []*v0sv1.WorkloadRef{{Environment: "dev", Team: "team", Name: strings.Repeat("x", 4*1024*1024)}}}

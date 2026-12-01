@@ -111,7 +111,7 @@ func TestWorkloadSelectorSelection(t *testing.T) {
 				t.Fatalf("vulnerabilities: %+v", vulns)
 			}
 			overview, err := db.ListWorkloadOverview(t.Context(), database.WorkloadFilter{Selector: tt.selector}, database.Page{}, database.FindingFilter{})
-			if err != nil || len(overview.Workloads) != tt.workloads || overview.TotalCount != int64(tt.workloads) {
+			if err != nil || len(overview.Workloads) != tt.workloads {
 				t.Fatalf("overview: %+v, %v", overview, err)
 			}
 			var findingsTotal int64
@@ -293,7 +293,7 @@ func TestWorkloadSelectorIntersectionsAndPages(t *testing.T) {
 		var got []string
 		for range 6 {
 			list, err := db.ListWorkloadOverview(t.Context(), database.WorkloadFilter{Selector: selector}, page, database.FindingFilter{PackageType: packageType})
-			if err != nil || list.TotalCount != 5 || len(list.Workloads) != 1 {
+			if err != nil || len(list.Workloads) != 1 {
 				t.Fatalf("overview page: %+v, %v", list, err)
 			}
 			got = append(got, workloadOverviewKeys(list.Workloads)...)

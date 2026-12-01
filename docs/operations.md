@@ -53,13 +53,15 @@ manually. This does not change the publishing account.
 
 ## API compatibility
 
-`ListWorkloadsResponse.total_count` is still emitted in overview mode because
-Nais API uses its presence to detect overview support, including on empty pages.
-Before removing it, update and deploy all affected Nais API clients to accept
-responses both with and without the field. Only then remove the field and the
-overview count query from v0s. Rolling back to a client that requires the field
-also requires a compatible v0s version. This does not concern totals returned by
-`ListVulnerabilities` or other operations.
+`ListWorkloadsResponse.total_count` and the overview count query have been removed.
+The field number and name are reserved. Before merging or deploying this change,
+deploy [nais/api#670](https://github.com/nais/api/pull/670) to all affected tenants:
+older Nais API clients use field presence to detect overview support, including
+on empty pages. The updated client accepts responses both with and without the
+field. Rolling back to an older client requires restoring a compatible v0s version
+first. This does not concern totals returned by `ListVulnerabilities` or other
+operations. Workload selection, counts per workload and continuation tokens are
+unchanged.
 
 The unused, deprecated `WorkloadOrderBy` protobuf message has been removed.
 No RPC used it, and its former fields were already reserved. This removes the
