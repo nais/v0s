@@ -216,7 +216,7 @@ func benchmarkListVulnerabilities(b *testing.B, explain bool) {
 
 func vulnerabilityQueryPhase(sql string) string {
 	switch {
-	case strings.Contains(sql, "SELECT count(*) FROM grouped"):
+	case strings.Contains(sql, "SELECT count(*)"):
 		return "count"
 	case strings.Contains(sql, "SELECT EXISTS"):
 		return "probe"

@@ -152,24 +152,38 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 		FROM ` + findingsFrom + ` WHERE ` + workloadWhere + ` AND ` + findingWhere + `
 		GROUP BY f.vulnerability_id
 	) `
-	pageGrouped := grouped
+	countQuery := grouped + `SELECT count(*) FROM grouped`
+	probeGrouped := grouped
 	if filter.Suppressed == SuppressedInclude {
-		pageGrouped = `WITH selected_images AS (
+		selectedImages := `WITH selected_images AS (
 			SELECT w.image_id, count(*) AS workloads FROM workloads w
 			WHERE ` + workloadWhere + ` GROUP BY w.image_id
-		), per_image AS (
-			SELECT f.vulnerability_id AS id, si.workloads,
-				max(` + rank + `) AS severity_rank, count(*) AS findings
+		)`
+		selectedFindings := `
 			FROM selected_images si
 			JOIN images i ON i.id = si.image_id
 			JOIN findings f ON f.image_id = si.image_id
-			WHERE ` + findingWhere + `
+			WHERE ` + findingWhere
+		countQuery = selectedImages + `
+			SELECT count(*) FROM (
+				SELECT DISTINCT f.vulnerability_id ` + selectedFindings + `
+			) vulnerabilities`
+		grouped = selectedImages + `, per_image AS (
+			SELECT f.vulnerability_id AS id, si.workloads,
+				max(` + rank + `) AS severity_rank, count(*) AS findings ` + selectedFindings + `
 			GROUP BY si.image_id, f.vulnerability_id, si.workloads
 		), grouped AS (
 			SELECT id, ` + maxVulnerabilitySeverity("severity_rank") + ` AS severity,
 				sum(findings * workloads)::bigint AS findings, sum(workloads)::bigint AS workloads
 			FROM per_image GROUP BY id
 		) `
+		probeGrouped = grouped
+		if order.Field != VulnerabilityOrderWorkloads {
+			probeGrouped = selectedImages + `, grouped AS (
+				SELECT f.vulnerability_id AS id, ` + maxVulnerabilitySeverity(rank) + ` AS severity ` + selectedFindings + `
+				GROUP BY f.vulnerability_id
+			) `
+		}
 	}
 	tx, err := db.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
@@ -182,7 +196,7 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 		}
 	}
 	var result VulnerabilityList
-	if err := tx.QueryRow(ctx, grouped+`SELECT count(*) FROM grouped`, args...).Scan(&result.TotalCount); err != nil {
+	if err := tx.QueryRow(ctx, countQuery, args...).Scan(&result.TotalCount); err != nil {
 		return VulnerabilityList{}, fmt.Errorf("counting vulnerabilities: %w", err)
 	}
 	countArgs := slices.Clone(args)
@@ -191,7 +205,7 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 	if page.Token != "" {
 		seek = searchOrder.seek(cursor.values(order), &args, page.Direction == PageBackward, false)
 	}
-	rows, err := tx.Query(ctx, pageGrouped+`SELECT id, severity, findings, workloads FROM grouped WHERE `+seek+
+	rows, err := tx.Query(ctx, grouped+`SELECT id, severity, findings, workloads FROM grouped WHERE `+seek+
 		` ORDER BY `+searchOrder.sql(page.Direction == PageBackward)+` LIMIT `+args.add(page.limit()+1), args...)
 	if err != nil {
 		return VulnerabilityList{}, fmt.Errorf("listing vulnerabilities: %w", err)
@@ -228,7 +242,7 @@ func (db *DB) ListVulnerabilities(ctx context.Context, filter FindingFilter, pag
 	} else if page.Token != "" {
 		edge = cursor.values(order)
 	}
-	result.PageInfo, err = keysetPageInfo(ctx, tx, grouped+"SELECT EXISTS (SELECT 1 FROM grouped WHERE ",
+	result.PageInfo, err = keysetPageInfo(ctx, tx, probeGrouped+"SELECT EXISTS (SELECT 1 FROM grouped WHERE ",
 		countArgs, searchOrder, page, edge, len(result.Vulnerabilities) == 0, hasNext)
 	if err != nil {
 		return VulnerabilityList{}, err

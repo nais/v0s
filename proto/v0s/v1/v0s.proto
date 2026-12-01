@@ -207,24 +207,6 @@ message WorkloadOverviewOptions {
   FindingFilter finding_filter = 1;
 }
 
-message WorkloadOrderBy {
-  option deprecated = true;
-  reserved 1, 2;
-  reserved "field", "direction";
-
-  enum Field {
-    reserved 1, 2;
-    reserved "FIELD_WORKLOAD", "FIELD_FINDING_COUNT";
-    FIELD_UNSPECIFIED = 0;
-  }
-
-  enum Direction {
-    reserved 1, 2;
-    reserved "DIRECTION_ASC", "DIRECTION_DESC";
-    DIRECTION_UNSPECIFIED = 0;
-  }
-}
-
 message WorkloadFindingCounts {
   // Workload/package occurrences after applying the finding filter.
   int64 finding_count = 1;
