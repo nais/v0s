@@ -56,10 +56,14 @@ Runs PostgreSQL in Docker and v0s plus a Nais API mock on the host. The mock
 serves `Workloads.ListImages` from a JSON fixture and rereads it on every sync.
 
 ```sh
-mise run dev:up     # PostgreSQL on localhost:5433, migrations applied
-mise run dev:mock   # Nais API mock on localhost:3001 (own terminal)
-mise run dev:run    # v0s: gRPC on localhost:50051, probes on localhost:8080 (own terminal)
+mise run dev:run
 ```
+
+This starts PostgreSQL on localhost:5433 and applies migrations (`dev:up`),
+then runs the mock on localhost:3001 and v0s with gRPC on localhost:50051 and
+probes on localhost:8080. Ctrl-C stops v0s and the mock; PostgreSQL keeps
+running. To restart v0s alone, run the mock separately with `mise run dev:mock`:
+`dev:run` does not start one when localhost:3001 is taken.
 
 Without `.dev/workloads.json`, the mock serves
 [`tools/dev/example-workloads.json`](tools/dev/example-workloads.json): two

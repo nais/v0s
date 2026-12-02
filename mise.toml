@@ -48,6 +48,7 @@ run = "docker compose down"
 
 [tasks."dev:seed"]
 description = "Insert offline fake findings into local PostgreSQL"
+depends = ["dev:up"]
 run = "docker compose exec -T postgres psql -U postgres -d v0s -v ON_ERROR_STOP=1 < tools/dev/seed.sql"
 
 [tasks."dev:export"]
@@ -59,16 +60,9 @@ description = "Serve the Nais API mock on localhost:3001 from .dev/workloads.jso
 run = 'exec go run ./tools/dev/naisapi-mock -fixture "${FIXTURE:-.dev/workloads.json,tools/dev/example-workloads.json}"'
 
 [tasks."dev:run"]
-description = "Run v0s against local PostgreSQL and the Nais API mock"
-run = '''
-export DATABASE_URL=${DATABASE_URL:-postgres://postgres:postgres@localhost:5433/v0s?sslmode=disable}
-export NAIS_API_GRPC_ADDRESS=${NAIS_API_GRPC_ADDRESS:-localhost:3001}
-export GITHUB_ORGANIZATIONS=${GITHUB_ORGANIZATIONS:-navikt,nais}
-export TRIVY_DB_DIR=${TRIVY_DB_DIR:-.dev/trivy-db}
-export LISTEN_ADDR=${LISTEN_ADDR:-localhost:50051}
-export PROBE_ADDR=${PROBE_ADDR:-localhost:8080}
-exec go run ./cmd/v0s
-'''
+description = "Run v0s against local PostgreSQL, with the Nais API mock unless one is running"
+depends = ["dev:up"]
+run = "tools/dev/run.sh"
 
 [tasks."dev:findings"]
 description = "List findings from local v0s: mise run dev:findings [--team T] [--workload W] [--env E] [--severity S,S] [--suppressed include|only] [--size N] [--json]"
