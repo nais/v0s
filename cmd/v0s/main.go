@@ -14,9 +14,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/google/go-containerregistry/pkg/authn"
-	"github.com/google/go-containerregistry/pkg/authn/github"
-	"github.com/google/go-containerregistry/pkg/v1/google"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promauto"
@@ -152,7 +149,7 @@ func run(ctx context.Context, log *slog.Logger, args []string) error {
 	}
 	defer naisAPIConn.Close()
 	inventory := naisapi.New(protoapi.NewWorkloadsClient(naisAPIConn),
-		naisapi.RegistryResolver{Keychain: authn.NewMultiKeychain(authn.DefaultKeychain, google.Keychain, github.Keychain)}, log)
+		naisapi.RegistryResolver{Keychain: attest.Keychain(ctx)}, log)
 
 	lis, err := net.Listen("tcp", cfg.listenAddr)
 	if err != nil {
