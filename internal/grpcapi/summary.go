@@ -23,6 +23,26 @@ func (s *Server) GetSummary(ctx context.Context, req *v0sv1.GetSummaryRequest) (
 	if err != nil {
 		return nil, s.toStatus(ctx, err)
 	}
+	return summaryToProto(summary), nil
+}
+
+func (s *Server) BatchGetTeamSummaries(ctx context.Context, req *v0sv1.BatchGetTeamSummariesRequest) (*v0sv1.BatchGetTeamSummariesResponse, error) {
+	filter, err := unscopedFindingFilter(req.GetFindingFilter(), "finding_filter")
+	if err != nil {
+		return nil, err
+	}
+	results, err := s.db.BatchGetTeamSummaries(ctx, req.GetTeams(), req.GetEnvironment(), workloadSelector(req.GetWorkloadSelector()), filter)
+	if err != nil {
+		return nil, s.toStatus(ctx, err)
+	}
+	resp := &v0sv1.BatchGetTeamSummariesResponse{}
+	for _, result := range results {
+		resp.Summaries = append(resp.Summaries, &v0sv1.TeamSummary{Team: result.Team, Summary: summaryToProto(result.Summary)})
+	}
+	return resp, nil
+}
+
+func summaryToProto(summary database.Summary) *v0sv1.GetSummaryResponse {
 	c := summary.Coverage
 	return &v0sv1.GetSummaryResponse{
 		FindingCount: summary.FindingCount, UniqueVulnerabilityCount: summary.UniqueVulnerabilityCount,
@@ -32,5 +52,5 @@ func (s *Server) GetSummary(ctx context.Context, req *v0sv1.GetSummaryRequest) (
 			TotalWorkloadCount: c.TotalWorkloadCount, ScannedCount: c.ScannedCount, PendingCount: c.PendingCount,
 			NoSbomCount: c.NoSBOMCount, FailedCount: c.FailedCount, UnresolvedImageCount: c.UnresolvedImageCount,
 		},
-	}, nil
+	}
 }

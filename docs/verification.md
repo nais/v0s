@@ -135,6 +135,22 @@ aggregation instead of sorting every matching finding for `count(DISTINCT ...)`.
 EXCLUDE and ONLY still use the occurrence query for the total, page and probe
 because suppression can differ between workloads sharing an image.
 
+For team security sorting, compare a batch with individual `GetSummary` calls:
+
+```sh
+mise exec -- go test ./internal/database -run '^$' \
+  -bench '^BenchmarkTeamSummaries$' -benchtime=3x -count=3
+```
+
+The fixture has 100 teams, 1,000 scanned workloads sharing 10 images, and 100
+CVEs per image, including a KEV entry and differing severities. Each iteration
+validates team-local unique counts, highest severity, KEV and coverage for 10
+or 100 teams. This measures database methods against a disposable PostgreSQL,
+not transport or Console sorting. Reuse the same database resources when
+comparing timings; synthetic results do not establish production latency.
+The batch contract and caller-side sorting requirements are in
+[Batched team security summaries](../README.md#batched-team-security-summaries).
+
 Before adding consumers:
 
 - Verify the chart's required Fasit features are deployed, especially `nais-api`,

@@ -19,13 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	VulnerabilityService_ListWorkloads_FullMethodName       = "/v0s.v1.VulnerabilityService/ListWorkloads"
-	VulnerabilityService_ListFindings_FullMethodName        = "/v0s.v1.VulnerabilityService/ListFindings"
-	VulnerabilityService_ListVulnerabilities_FullMethodName = "/v0s.v1.VulnerabilityService/ListVulnerabilities"
-	VulnerabilityService_CountFindings_FullMethodName       = "/v0s.v1.VulnerabilityService/CountFindings"
-	VulnerabilityService_GetSummary_FullMethodName          = "/v0s.v1.VulnerabilityService/GetSummary"
-	VulnerabilityService_GetVulnerability_FullMethodName    = "/v0s.v1.VulnerabilityService/GetVulnerability"
-	VulnerabilityService_SearchComponents_FullMethodName    = "/v0s.v1.VulnerabilityService/SearchComponents"
+	VulnerabilityService_ListWorkloads_FullMethodName         = "/v0s.v1.VulnerabilityService/ListWorkloads"
+	VulnerabilityService_ListFindings_FullMethodName          = "/v0s.v1.VulnerabilityService/ListFindings"
+	VulnerabilityService_ListVulnerabilities_FullMethodName   = "/v0s.v1.VulnerabilityService/ListVulnerabilities"
+	VulnerabilityService_CountFindings_FullMethodName         = "/v0s.v1.VulnerabilityService/CountFindings"
+	VulnerabilityService_GetSummary_FullMethodName            = "/v0s.v1.VulnerabilityService/GetSummary"
+	VulnerabilityService_BatchGetTeamSummaries_FullMethodName = "/v0s.v1.VulnerabilityService/BatchGetTeamSummaries"
+	VulnerabilityService_GetVulnerability_FullMethodName      = "/v0s.v1.VulnerabilityService/GetVulnerability"
+	VulnerabilityService_SearchComponents_FullMethodName      = "/v0s.v1.VulnerabilityService/SearchComponents"
 )
 
 // VulnerabilityServiceClient is the client API for VulnerabilityService service.
@@ -50,6 +51,9 @@ type VulnerabilityServiceClient interface {
 	// GetSummary returns global finding aggregates and coverage for one workload
 	// selection. Team-scoped and tenant-wide reads use this same operation.
 	GetSummary(ctx context.Context, in *GetSummaryRequest, opts ...grpc.CallOption) (*GetSummaryResponse, error)
+	// BatchGetTeamSummaries applies GetSummary semantics independently per team.
+	// One snapshot per batch; any error fails the entire batch without partial results.
+	BatchGetTeamSummaries(ctx context.Context, in *BatchGetTeamSummariesRequest, opts ...grpc.CallOption) (*BatchGetTeamSummariesResponse, error)
 	// GetVulnerability returns the vulnerability record for an ID or alias.
 	GetVulnerability(ctx context.Context, in *GetVulnerabilityRequest, opts ...grpc.CallOption) (*GetVulnerabilityResponse, error)
 	// SearchComponents finds packages in SBOMs of images in use, whether or not they have findings.
@@ -114,6 +118,16 @@ func (c *vulnerabilityServiceClient) GetSummary(ctx context.Context, in *GetSumm
 	return out, nil
 }
 
+func (c *vulnerabilityServiceClient) BatchGetTeamSummaries(ctx context.Context, in *BatchGetTeamSummariesRequest, opts ...grpc.CallOption) (*BatchGetTeamSummariesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchGetTeamSummariesResponse)
+	err := c.cc.Invoke(ctx, VulnerabilityService_BatchGetTeamSummaries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *vulnerabilityServiceClient) GetVulnerability(ctx context.Context, in *GetVulnerabilityRequest, opts ...grpc.CallOption) (*GetVulnerabilityResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetVulnerabilityResponse)
@@ -156,6 +170,9 @@ type VulnerabilityServiceServer interface {
 	// GetSummary returns global finding aggregates and coverage for one workload
 	// selection. Team-scoped and tenant-wide reads use this same operation.
 	GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error)
+	// BatchGetTeamSummaries applies GetSummary semantics independently per team.
+	// One snapshot per batch; any error fails the entire batch without partial results.
+	BatchGetTeamSummaries(context.Context, *BatchGetTeamSummariesRequest) (*BatchGetTeamSummariesResponse, error)
 	// GetVulnerability returns the vulnerability record for an ID or alias.
 	GetVulnerability(context.Context, *GetVulnerabilityRequest) (*GetVulnerabilityResponse, error)
 	// SearchComponents finds packages in SBOMs of images in use, whether or not they have findings.
@@ -184,6 +201,9 @@ func (UnimplementedVulnerabilityServiceServer) CountFindings(context.Context, *C
 }
 func (UnimplementedVulnerabilityServiceServer) GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSummary not implemented")
+}
+func (UnimplementedVulnerabilityServiceServer) BatchGetTeamSummaries(context.Context, *BatchGetTeamSummariesRequest) (*BatchGetTeamSummariesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BatchGetTeamSummaries not implemented")
 }
 func (UnimplementedVulnerabilityServiceServer) GetVulnerability(context.Context, *GetVulnerabilityRequest) (*GetVulnerabilityResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetVulnerability not implemented")
@@ -302,6 +322,24 @@ func _VulnerabilityService_GetSummary_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VulnerabilityService_BatchGetTeamSummaries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetTeamSummariesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VulnerabilityServiceServer).BatchGetTeamSummaries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VulnerabilityService_BatchGetTeamSummaries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VulnerabilityServiceServer).BatchGetTeamSummaries(ctx, req.(*BatchGetTeamSummariesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _VulnerabilityService_GetVulnerability_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetVulnerabilityRequest)
 	if err := dec(in); err != nil {
@@ -364,6 +402,10 @@ var VulnerabilityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSummary",
 			Handler:    _VulnerabilityService_GetSummary_Handler,
+		},
+		{
+			MethodName: "BatchGetTeamSummaries",
+			Handler:    _VulnerabilityService_BatchGetTeamSummaries_Handler,
 		},
 		{
 			MethodName: "GetVulnerability",

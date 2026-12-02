@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -26,14 +27,46 @@ type WorkloadCoverage struct {
 	UnresolvedImageCount int64
 }
 
+const MaxTeamSummaryBatchSize = 100
+
+type TeamSummary struct {
+	Team    string
+	Summary Summary
+}
+
 func (db *DB) GetSummary(ctx context.Context, selection WorkloadFilter, filter FindingFilter) (Summary, error) {
-	selection, err := selection.normalized()
+	results, err := db.summaries(ctx, selection, filter, nil)
 	if err != nil {
 		return Summary{}, err
 	}
+	if len(results) != 1 {
+		return Summary{}, fmt.Errorf("reading summary: expected one result, got %d", len(results))
+	}
+	return results[0].Summary, nil
+}
+
+func (db *DB) BatchGetTeamSummaries(ctx context.Context, teams []string, environment string, selector *WorkloadSelector, filter FindingFilter) ([]TeamSummary, error) {
+	if len(teams) == 0 || len(teams) > MaxTeamSummaryBatchSize {
+		return nil, fmt.Errorf("teams must contain 1 to %d entries: %w", MaxTeamSummaryBatchSize, ErrInvalid)
+	}
+	seen := make(map[string]bool, len(teams))
+	for _, team := range teams {
+		if strings.TrimSpace(team) == "" || seen[team] {
+			return nil, fmt.Errorf("teams must be nonempty and distinct: %w", ErrInvalid)
+		}
+		seen[team] = true
+	}
+	return db.summaries(ctx, WorkloadFilter{Teams: teams, Environment: environment, Selector: selector}, filter, teams)
+}
+
+func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter FindingFilter, teams []string) ([]TeamSummary, error) {
+	selection, err := selection.normalized()
+	if err != nil {
+		return nil, err
+	}
 	filter, err = normalizeUnscopedFindingFilter(filter)
 	if err != nil {
-		return Summary{}, err
+		return nil, err
 	}
 	var args sqlArgs
 	selected := and(selection.conditions(&args))
@@ -41,11 +74,17 @@ func (db *DB) GetSummary(ctx context.Context, selection WorkloadFilter, filter F
 	filter.Selector = selection.Selector
 	where, err := filter.conditions(&args)
 	if err != nil {
-		return Summary{}, err
+		return nil, err
+	}
+	group := "''::text"
+	requested := "SELECT ''::text AS scope, 1::bigint AS position"
+	if teams != nil {
+		group = "w.team"
+		requested = "SELECT scope, position FROM unnest(" + args.add(teams) + "::text[]) WITH ORDINALITY AS t(scope, position)"
 	}
 	rank := severityRank("f.severity")
 	query := `WITH selected AS (
-		SELECT CASE
+		SELECT ` + group + ` AS scope, CASE
 			WHEN i.id IS NULL THEN 'unresolved'
 			WHEN i.sbom_state = 'missing' THEN 'no_sbom'
 			WHEN i.sbom_state = 'failed' THEN 'failed'
@@ -56,56 +95,76 @@ func (db *DB) GetSummary(ctx context.Context, selection WorkloadFilter, filter F
 		FROM workloads w LEFT JOIN images i ON i.id = w.image_id
 		WHERE ` + selected + `
 	), matching AS (
-		SELECT w.environment, w.team, w.name, f.vulnerability_id,
+		SELECT ` + group + ` AS scope, w.environment, w.team, w.name, f.vulnerability_id,
 			` + rank + ` AS severity_rank, k.cve IS NOT NULL AS kev
 		FROM ` + findingsFrom + ` LEFT JOIN kev k ON k.cve = f.vulnerability_id
 		WHERE ` + and(where) + `
 	), per_vulnerability AS (
-		SELECT vulnerability_id, count(*) AS findings, max(severity_rank) AS severity_rank,
+		SELECT scope, vulnerability_id, count(*) AS findings, max(severity_rank) AS severity_rank,
 			bool_or(kev) AS kev
-		FROM matching GROUP BY vulnerability_id
+		FROM matching GROUP BY scope, vulnerability_id
 	), finding_totals AS (
-		SELECT coalesce(sum(findings), 0)::bigint AS finding_count, count(*) AS unique_count,
+		SELECT scope, sum(findings)::bigint AS finding_count, count(*) AS unique_count,
 			count(*) FILTER (WHERE kev) AS kev_count,
 			count(*) FILTER (WHERE severity_rank = 4) AS critical,
 			count(*) FILTER (WHERE severity_rank = 3) AS high,
 			count(*) FILTER (WHERE severity_rank = 2) AS medium,
 			count(*) FILTER (WHERE severity_rank = 1) AS low,
 			count(*) FILTER (WHERE severity_rank = 0) AS unknown
-		FROM per_vulnerability
+		FROM per_vulnerability GROUP BY scope
 	), workload_totals AS (
-		SELECT count(DISTINCT (environment, team, name)) AS affected_count,
+		SELECT scope, count(DISTINCT (environment, team, name)) AS affected_count,
 			count(DISTINCT (environment, team, name)) FILTER (WHERE kev) AS kev_affected_count
-		FROM matching
+		FROM matching GROUP BY scope
 	), coverage AS (
-		SELECT count(*) AS total,
+		SELECT scope, count(*) AS total,
 			count(*) FILTER (WHERE status = 'scanned') AS scanned,
 			count(*) FILTER (WHERE status = 'pending') AS pending,
 			count(*) FILTER (WHERE status = 'no_sbom') AS no_sbom,
 			count(*) FILTER (WHERE status = 'failed') AS failed,
 			count(*) FILTER (WHERE status = 'unresolved') AS unresolved
-		FROM selected
+		FROM selected GROUP BY scope
+	), requested AS (
+		` + requested + `
 	)
-	SELECT finding_count, unique_count, affected_count, critical, high, medium, low, unknown,
-		kev_count, kev_affected_count, total, scanned, pending, no_sbom, failed, unresolved
-	FROM finding_totals CROSS JOIN workload_totals CROSS JOIN coverage`
+	SELECT scope, coalesce(finding_count, 0), coalesce(unique_count, 0), coalesce(affected_count, 0),
+		coalesce(critical, 0), coalesce(high, 0), coalesce(medium, 0), coalesce(low, 0), coalesce(unknown, 0),
+		coalesce(kev_count, 0), coalesce(kev_affected_count, 0), coalesce(total, 0),
+		coalesce(scanned, 0), coalesce(pending, 0), coalesce(no_sbom, 0), coalesce(failed, 0), coalesce(unresolved, 0)
+	FROM requested
+	LEFT JOIN finding_totals USING (scope)
+	LEFT JOIN workload_totals USING (scope)
+	LEFT JOIN coverage USING (scope)
+	ORDER BY position`
 	tx, err := db.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return Summary{}, fmt.Errorf("beginning transaction: %w", err)
+		return nil, fmt.Errorf("beginning transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	if err := requireKEVCatalog(ctx, tx); err != nil {
-		return Summary{}, err
+		return nil, err
 	}
-	var result Summary
-	s, c := &result.SeverityCounts, &result.Coverage
-	if err := tx.QueryRow(ctx, query, args...).Scan(
-		&result.FindingCount, &result.UniqueVulnerabilityCount, &result.AffectedWorkloadCount,
-		&s.Critical, &s.High, &s.Medium, &s.Low, &s.Unknown,
-		&result.UniqueKEVVulnerabilityCount, &result.KEVAffectedWorkloadCount,
-		&c.TotalWorkloadCount, &c.ScannedCount, &c.PendingCount, &c.NoSBOMCount, &c.FailedCount, &c.UnresolvedImageCount,
-	); err != nil {
-		return Summary{}, fmt.Errorf("reading summary: %w", err)
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("reading summaries: %w", err)
 	}
-	return result, nil
+	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (TeamSummary, error) {
+		var item TeamSummary
+		result := &item.Summary
+		s, c := &result.SeverityCounts, &result.Coverage
+		err := row.Scan(&item.Team,
+			&result.FindingCount, &result.UniqueVulnerabilityCount, &result.AffectedWorkloadCount,
+			&s.Critical, &s.High, &s.Medium, &s.Low, &s.Unknown,
+			&result.UniqueKEVVulnerabilityCount, &result.KEVAffectedWorkloadCount,
+			&c.TotalWorkloadCount, &c.ScannedCount, &c.PendingCount, &c.NoSBOMCount, &c.FailedCount, &c.UnresolvedImageCount,
+		)
+		return item, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("reading summaries: %w", err)
+	}
+	if teams != nil && len(results) != len(teams) {
+		return nil, fmt.Errorf("reading summaries: expected %d results, got %d", len(teams), len(results))
+	}
+	return results, nil
 }

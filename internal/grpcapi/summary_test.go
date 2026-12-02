@@ -1,6 +1,7 @@
 package grpcapi_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -9,6 +10,68 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 )
+
+func TestBatchTeamSummariesOverGRPC(t *testing.T) {
+	client := workloadSelectorClient(t)
+	for _, selector := range []*v0sv1.WorkloadSelector{nil, {}, apiWorkloadSelector()} {
+		for _, filter := range []*v0sv1.FindingFilter{
+			nil, {Suppressed: v0sv1.SuppressedFilter_SUPPRESSED_FILTER_INCLUDE},
+			{Suppressed: v0sv1.SuppressedFilter_SUPPRESSED_FILTER_ONLY},
+			{OnlyKnownExploited: true}, {Severities: []v0sv1.Severity{v0sv1.Severity_SEVERITY_UNKNOWN}},
+		} {
+			teams := []string{"other", "team", "absent"}
+			resp, err := client.BatchGetTeamSummaries(t.Context(), &v0sv1.BatchGetTeamSummariesRequest{
+				Teams: teams, Environment: "dev", WorkloadSelector: selector, FindingFilter: filter,
+			})
+			if err != nil || len(resp.GetSummaries()) != len(teams) {
+				t.Fatalf("batch response: %v, %v", resp, err)
+			}
+			for i, team := range teams {
+				item := resp.GetSummaries()[i]
+				want, err := client.GetSummary(t.Context(), &v0sv1.GetSummaryRequest{
+					Team: team, Environment: "dev", WorkloadSelector: selector, FindingFilter: filter,
+				})
+				if err != nil || item.GetTeam() != team || item.GetSummary() == nil ||
+					item.GetSummary().GetCoverage() == nil || item.GetSummary().GetSeverityCounts() == nil ||
+					!proto.Equal(item.GetSummary(), want) {
+					t.Fatalf("team %s: %v, want %v, %v", team, item, want, err)
+				}
+			}
+		}
+	}
+	teams := make([]string, 100)
+	for i := range teams {
+		teams[i] = fmt.Sprintf("team-%d", i)
+	}
+	resp, err := client.BatchGetTeamSummaries(t.Context(), &v0sv1.BatchGetTeamSummariesRequest{Teams: teams})
+	if err != nil || len(resp.GetSummaries()) != len(teams) {
+		t.Fatalf("maximum batch: %v, %v", resp, err)
+	}
+	for _, req := range []*v0sv1.BatchGetTeamSummariesRequest{
+		{}, {Teams: []string{""}}, {Teams: []string{" "}}, {Teams: []string{"team", "team"}},
+		{Teams: append(teams, "overflow")},
+		{Teams: []string{"team"}, FindingFilter: &v0sv1.FindingFilter{Team: "team"}},
+		{Teams: []string{"team"}, FindingFilter: &v0sv1.FindingFilter{Environment: "dev"}},
+		{Teams: []string{"team"}, FindingFilter: &v0sv1.FindingFilter{Workload: "app"}},
+		{Teams: []string{"team"}, FindingFilter: &v0sv1.FindingFilter{Severities: []v0sv1.Severity{99}}},
+		{Teams: []string{"team"}, FindingFilter: &v0sv1.FindingFilter{PackageType: "npm/no"}},
+		{Teams: []string{"team"}, FindingFilter: &v0sv1.FindingFilter{Suppressed: 99}},
+		{Teams: []string{"team"}, WorkloadSelector: &v0sv1.WorkloadSelector{Workloads: []*v0sv1.WorkloadRef{{Team: "team"}}}},
+	} {
+		if resp, err := client.BatchGetTeamSummaries(t.Context(), req); status.Code(err) != codes.InvalidArgument || resp != nil {
+			t.Errorf("invalid batch %v: %v, %v", req, resp, err)
+		}
+	}
+	noKEV := serveVulnerabilities(t, newServer(t, `DELETE FROM kev`))
+	for _, selector := range []*v0sv1.WorkloadSelector{nil, {}} {
+		resp, err := noKEV.BatchGetTeamSummaries(t.Context(), &v0sv1.BatchGetTeamSummariesRequest{
+			Teams: []string{"team", "absent"}, WorkloadSelector: selector,
+		})
+		if status.Code(err) != codes.Unavailable || resp != nil {
+			t.Fatalf("missing KEV must not return partial results: %v, %v", resp, err)
+		}
+	}
+}
 
 func TestSummaryOverGRPC(t *testing.T) {
 	client := serveVulnerabilities(t, newWorkloadOverviewServer(t))

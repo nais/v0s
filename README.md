@@ -84,7 +84,7 @@ alias. An empty list does not filter by vulnerability.
 ### Explicit workload selection
 
 `ListWorkloads` (both modes), `ListFindings`, `ListVulnerabilities`,
-`CountFindings` and `GetSummary` accept the same top-level `workloadSelector`. It wraps a list of
+`CountFindings`, `GetSummary` and `BatchGetTeamSummaries` accept the same top-level `workloadSelector`. It wraps a list of
 existing `WorkloadRef` identities: `environment`, `team`, `name`. It is not part
 of `FindingFilter`, so workload overview requests have just one selector.
 nais/api can compute the list externally from labels or the user's teams; v0s
@@ -644,6 +644,73 @@ read-only repeatable-read database snapshot. SQL computes global distinct counts
 severity and coverage in one aggregate query after the catalog check, not by
 summing per-workload totals or paging through listings. Later requests use live
 data, not the same snapshot. No label, user or RBAC logic is introduced.
+
+### Batched team security summaries
+
+`BatchGetTeamSummaries` computes the same `GetSummaryResponse` independently for
+each requested team, using the same SQL aggregation and response mapping as
+`GetSummary`. It is not a sum of workload summaries or an occurrence count grouped
+by team. Canonical vulnerability IDs are deduplicated **within each team**, with
+the highest matching severity after filtering; the same CVE may contribute once
+to each of several teams. KEV, suppression/assessment and coverage semantics are
+exactly as described above.
+
+```sh
+grpcurl -plaintext -d '{
+  "teams": ["team-a", "team-b"],
+  "environment": "prod",
+  "findingFilter": {"suppressed": "SUPPRESSED_FILTER_EXCLUDE"}
+}' localhost:50051 v0s.v1.VulnerabilityService/BatchGetTeamSummaries
+```
+
+Contract:
+
+- `teams` must contain 1–100 distinct, nonblank names. Empty does not mean all
+  teams. Invalid size, duplicates, blank names, invalid selectors or finding
+  filters return `InvalidArgument`, with no partial results.
+- Optional `environment` and `workloadSelector` intersect the requested teams.
+  An omitted selector adds no restriction; a present-empty selector selects none.
+  A shared selector can contain identities from multiple teams and environments.
+  Findings use each selected workload's current image in v0s. Unknown/deleted
+  workload identities do not match. Labels, permissions and API-side current-image
+  reconciliation remain the caller's responsibility, just as for `GetSummary`.
+- `findingFilter` is unscoped: team/environment/workload must be empty.
+  Assessments default to EXCLUDE. Finding filters do not restrict coverage.
+- `summaries` contains exactly one `{team, summary}` entry per requested team,
+  in request order. `summary`, `coverage` and `severityCounts` are always present.
+  A team absent from v0s inventory gets an explicit empty-selection summary; the
+  service does not maintain a team registry or validate team existence.
+- Each batch uses one read-only repeatable-read snapshot and one aggregate SQL
+  statement after the KEV catalog check, not one query per team. Missing KEV data
+  fails the entire batch with `Unavailable`, even for empty selections. Database
+  and transport errors must be surfaced, not replaced with zeros.
+- The existing 4 MiB protobuf request limit also applies. Split large selectors
+  **by team**, not by arbitrary workload chunks: summing partial summaries for a
+  team would double-count CVEs. If one team's selector exceeds the transport
+  limit, report the error rather than silently dropping workloads.
+
+nais/api integration:
+
+1. Determine **all candidate teams before Console pagination**, including teams
+   with no workloads, and their authorized/current workload selection.
+2. Request batches of at most 100 teams with the same filters; attach the full
+   selected identities for each batch when API-side selection is needed.
+   Do not issue the RPC when the candidate set is empty.
+3. Validate response cardinality and team identities, reject missing/duplicate/
+   unexpected results or absent summary/coverage/severity messages. Do not use
+   protobuf getter defaults or missing map entries as successful zero summaries.
+4. Fetch every batch successfully before sorting and paginating the team list.
+   Use bounded concurrency (for example at most four requests), deadlines and
+   explicit errors. Batches read live data independently; there is no shared
+   cross-batch snapshot or server-side sorting/cursor contract.
+5. Keep coverage alongside vulnerability counts when defining security order.
+   Zero matching CVEs with pending, failed, missing SBOM or unresolved workloads
+   is **not** a measured clean result. A team with zero selected workloads is also
+   distinct from one whose workloads were successfully scanned.
+
+Deploy a server supporting the new RPC before enabling its consumer. An older
+server returns `Unimplemented`; surface this as unsupported functionality, never
+as an all-zero team status. Existing RPCs and cursors are unchanged.
 
 ## Documentation
 
