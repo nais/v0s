@@ -98,6 +98,9 @@ func main() {
 	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	// Restore default signal handling after the first signal, so a second one kills the process
+	// if a graceful shutdown is slow.
+	context.AfterFunc(ctx, stop)
 	if err := run(ctx, log, os.Args[1:]); err != nil {
 		log.With("err", err).Error("exiting")
 		os.Exit(1)
