@@ -7,7 +7,7 @@
   "spec": {
     "title": "v0s",
     "uid": "v0s",
-    "description": "Inventory freshness, image processing, vulnerability database, enrichment and gRPC for the selected tenant's management cluster. Image counts automatically use one replica's view of the shared database, never a sum across replicas. No data is not a healthy zero.",
+    "description": "Inventory freshness, image processing, workload vulnerability counts, vulnerability database, enrichment and gRPC for the selected tenant's management cluster. Image counts automatically use one replica's view of the shared database, never a sum across replicas. No data is not a healthy zero.",
     "editable": false,
     "graphTooltip": 1,
     "refresh": "1m",
@@ -193,14 +193,58 @@
         ]
       },
       {
-        "id": 12, "type": "row", "title": "SBOM processing - all replicas",
+        "id": 31, "type": "row", "title": "Workload vulnerabilities",
         "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 14}
+      },
+      {
+        "id": 32, "type": "stat", "title": "Last workload metrics refresh",
+        "description": "Age of the latest successful refresh of the workload vulnerability counts across live replicas. A failed refresh keeps the previous counts, so this is the staleness signal. Refreshed every 5 minutes; yellow after 15m, red after 30m. Timestamps reset on restart.",
+        "datasource": {"type": "prometheus", "uid": "${datasource}"},
+        "gridPos": {"h": 8, "w": 4, "x": 0, "y": 15},
+        "fieldConfig": {"defaults": {
+          "unit": "dtdurations", "noValue": "No success observed",
+          "color": {"mode": "thresholds"},
+          "mappings": [{"type": "special", "options": {"match": "null", "result": {"text": "No success observed", "color": "red"}}}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 900}, {"color": "red", "value": 1800}]}
+        }, "overrides": []},
+        "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+        "targets": [{
+          "refId": "A", "instant": true, "range": false,
+          "expr": "time() - max(v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} > 0)"
+        }]
+      },
+      {
+        "id": 33, "type": "timeseries", "title": "Unsuppressed vulnerabilities by severity",
+        "description": "Unique unsuppressed vulnerabilities summed over scanned workloads, so a CVE counts once per affected workload. Uses the replica with the most recent successful refresh at the end of the time range; replicas refresh independently, so mixing them could double-count. Workloads without a scanned image are not included.",
+        "datasource": {"type": "prometheus", "uid": "${datasource}"},
+        "gridPos": {"h": 8, "w": 10, "x": 4, "y": 15},
+        "fieldConfig": {"defaults": {"unit": "short", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+        "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
+        "targets": [
+          {"refId": "A", "range": true, "legendFormat": "{{severity}}", "expr": "sum by (severity) (nais_workload_vulnerabilities{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} and on (job, instance) topk(1, v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} @ end()))"}
+        ]
+      },
+      {
+        "id": 34, "type": "timeseries", "title": "Known exploited vulnerabilities",
+        "description": "Scanned workloads with at least one unsuppressed CISA KEV vulnerability, and KEV vulnerabilities summed over workloads, from the most recently refreshed replica. Zero when none are affected; no data until the KEV catalog is loaded.",
+        "datasource": {"type": "prometheus", "uid": "${datasource}"},
+        "gridPos": {"h": 8, "w": 10, "x": 14, "y": 15},
+        "fieldConfig": {"defaults": {"unit": "short", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+        "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
+        "targets": [
+          {"refId": "A", "range": true, "legendFormat": "Affected workloads", "expr": "sum((nais_workload_vulnerabilities_kev{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} and on (job, instance) topk(1, v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} @ end())) > bool 0)"},
+          {"refId": "B", "range": true, "legendFormat": "KEV vulnerabilities", "expr": "sum(nais_workload_vulnerabilities_kev{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} and on (job, instance) topk(1, v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} @ end()))"}
+        ]
+      },
+      {
+        "id": 12, "type": "row", "title": "SBOM processing - all replicas",
+        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 23}
       },
       {
         "id": 13, "type": "timeseries", "title": "SBOM fetch outcomes",
         "description": "Attempts per minute across replicas, before storing the outcome. found is not proof that the database write succeeded. Result series appear after their first outcome; no samples is not zero errors.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 8, "x": 0, "y": 15},
+        "interval": "1m", "gridPos": {"h": 8, "w": 8, "x": 0, "y": 24},
         "fieldConfig": {"defaults": {"unit": "opm", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]}},
         "targets": [{
@@ -213,7 +257,7 @@
         "id": 14, "type": "timeseries", "title": "SBOM scan outcomes",
         "description": "Scanner calls per minute across replicas. Counted before persisting results; not a count of committed image updates. Idle pipelines need not produce scans. Result series appear after their first outcome.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 8, "x": 8, "y": 15},
+        "interval": "1m", "gridPos": {"h": 8, "w": 8, "x": 8, "y": 24},
         "fieldConfig": {"defaults": {"unit": "opm", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]}},
         "targets": [{
@@ -226,7 +270,7 @@
         "id": 15, "type": "timeseries", "title": "SBOM scan duration",
         "description": "Time matching one SBOM, excluding queue and database writes. Histogram buckets are aggregated across replicas before calculating quantiles. No scans produces gaps. Highest finite bucket is 60s; quantiles cannot resolve values above it.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 8, "x": 16, "y": 15},
+        "interval": "1m", "gridPos": {"h": 8, "w": 8, "x": 16, "y": 24},
         "fieldConfig": {"defaults": {"unit": "s", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
         "targets": [
@@ -236,13 +280,13 @@
       },
       {
         "id": 16, "type": "row", "title": "Inventory, vulnerability DB and enrichment",
-        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 23}
+        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 32}
       },
       {
         "id": 17, "type": "timeseries", "title": "Inventory sync outcomes",
         "description": "Completed attempts per minute while holding the cluster-wide lock. A skipped lock and shutdown cancellation are not successes. Lock acquisition errors are logged, not counted; use the last-success age to detect a stalled loop.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 6, "x": 0, "y": 24},
+        "interval": "1m", "gridPos": {"h": 8, "w": 6, "x": 0, "y": 33},
         "fieldConfig": {"defaults": {"unit": "opm", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -255,7 +299,7 @@
         "id": 18, "type": "timeseries", "title": "Vulnerability DB age by replica",
         "description": "Age of the DB version each replica has actually loaded. Update checks run hourly. Replicas can differ; a current version on one replica must not hide an old version on another. Unloaded replicas are excluded here and counted at the top.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 24},
+        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 33},
         "fieldConfig": {"defaults": {"unit": "dtdurations", "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -267,7 +311,7 @@
         "id": 19, "type": "timeseries", "title": "Vulnerability DB update checks",
         "description": "Checks per minute: updated, unchanged or error. Updates are replica-local; an unchanged result is a successful check, not an outdated DB. Result series appear after their first check.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 6, "x": 12, "y": 24},
+        "interval": "1m", "gridPos": {"h": 8, "w": 6, "x": 12, "y": 33},
         "fieldConfig": {"defaults": {"unit": "opm", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -280,7 +324,7 @@
         "id": 20, "type": "timeseries", "title": "Enrichment sync age",
         "description": "Latest successful EPSS/KEV replacement on any live replica, separately per feed. Daily loop; failures retry after 5m. This is an observed sync age, not the age of the upstream feed or a persisted database timestamp.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 24},
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 33},
         "fieldConfig": {"defaults": {"unit": "dtdurations", "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -290,13 +334,13 @@
       },
       {
         "id": 21, "type": "row", "title": "gRPC - all replicas",
-        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 32}
+        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 41}
       },
       {
         "id": 22, "type": "timeseries", "title": "gRPC requests by method",
         "description": "Completed RPCs per second across replicas, including non-OK responses.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 33},
+        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 42},
         "fieldConfig": {"defaults": {"unit": "reqps", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]}},
         "targets": [{
@@ -309,7 +353,7 @@
         "id": 23, "type": "timeseries", "title": "gRPC service error ratio",
         "description": "Unknown, Internal, Unavailable and DataLoss divided by all completed calls, per method. InvalidArgument, NotFound, Canceled and DeadlineExceeded remain visible in response codes but are not classified as service errors here. Successful traffic with no error series is 0%; idle methods and missing telemetry are gaps.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 33},
+        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 42},
         "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
         "targets": [{
@@ -322,7 +366,7 @@
         "id": 24, "type": "timeseries", "title": "gRPC p95 duration by method",
         "description": "Completed RPC latency, all status codes. Aggregate histogram bucket rates before calculating p95; never average per-replica quantiles. Default histogram's highest finite bucket is 10s; slower tails cannot be resolved beyond it.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 41},
+        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 50},
         "fieldConfig": {"defaults": {"unit": "s", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
         "targets": [{
@@ -335,7 +379,7 @@
         "id": 25, "type": "timeseries", "title": "gRPC response codes",
         "description": "All gRPC response codes, including client validation, cancellations and deadlines. These should not disappear inside a generic service-error percentage.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 41},
+        "interval": "1m", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 50},
         "fieldConfig": {"defaults": {"unit": "reqps", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]}},
         "targets": [{
@@ -346,13 +390,13 @@
       },
       {
         "id": 26, "type": "row", "title": "Process - per replica",
-        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 49}
+        "collapsed": false, "panels": [], "gridPos": {"h": 1, "w": 24, "x": 0, "y": 58}
       },
       {
         "id": 27, "type": "timeseries", "title": "CPU",
         "description": "Process CPU consumption in cores. Not a percentage of the CPU request or limit.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "interval": "1m", "gridPos": {"h": 8, "w": 6, "x": 0, "y": 50},
+        "interval": "1m", "gridPos": {"h": 8, "w": 6, "x": 0, "y": 59},
         "fieldConfig": {"defaults": {"unit": "cores", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -365,7 +409,7 @@
         "id": 28, "type": "timeseries", "title": "Resident memory",
         "description": "Process RSS per replica. Not container working set or OOM headroom; check Kubernetes metrics when approaching the configured memory limit.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 50},
+        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 59},
         "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -377,7 +421,7 @@
         "id": 29, "type": "timeseries", "title": "Goroutines",
         "description": "Go runtime goroutines per replica.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 50},
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 59},
         "fieldConfig": {"defaults": {"unit": "short", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{
@@ -389,7 +433,7 @@
         "id": 30, "type": "timeseries", "title": "Process uptime",
         "description": "Time since each process started. Restarts reset in-memory counters and inventory/enrichment timestamps; pod replacement also changes the series.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
-        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 50},
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 59},
         "fieldConfig": {"defaults": {"unit": "dtdurations", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}},
         "targets": [{

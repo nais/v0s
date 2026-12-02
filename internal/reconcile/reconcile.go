@@ -25,16 +25,17 @@ import (
 )
 
 const (
-	syncInterval   = time.Minute
-	fetchInterval  = 10 * time.Second
-	scanInterval   = 10 * time.Second
-	dbInterval     = time.Hour
-	enrichInterval = 24 * time.Hour
-	fetchBatch     = 16
-	fetchTimeout   = 2 * time.Minute
-	retryMissing   = 30 * time.Minute
-	retryFailed    = 30 * time.Minute
-	retryLoop      = 5 * time.Minute
+	syncInterval    = time.Minute
+	fetchInterval   = 10 * time.Second
+	scanInterval    = 10 * time.Second
+	dbInterval      = time.Hour
+	enrichInterval  = 24 * time.Hour
+	metricsInterval = 5 * time.Minute
+	fetchBatch      = 16
+	fetchTimeout    = 2 * time.Minute
+	retryMissing    = 30 * time.Minute
+	retryFailed     = 30 * time.Minute
+	retryLoop       = 5 * time.Minute
 
 	// Verification details can name the signer's email address, so they are only logged.
 	missingMessage = "no SBOM attestation signed by a trusted identity was found"
@@ -83,6 +84,7 @@ func (r *Reconciler) Run(ctx context.Context) {
 		{"scan", scanInterval, r.scan},
 		{"vulndb", dbInterval, r.updateDB},
 		{"enrich", enrichInterval, r.enrich},
+		{"workload-metrics", metricsInterval, r.Metrics.refreshWorkloads},
 	}
 	var wg sync.WaitGroup
 	for _, l := range loops {

@@ -126,10 +126,12 @@ Se [verifiseringsmetoden](verification.md#findings-and-coverage).
 2. **Vis dekning i Console.** Manglende SBOM, feil og tidligere beholdte funn må
    skilles fra vellykket analyse uten treff. Dette er et integrasjonskrav,
    ikke noe denne dokumentasjonen implementerer.
-3. **Bevar eller avvikle varsler eksplisitt.** Dokumenter videre skjebne for
-   `nais_workload_vulnerabilities`, `nais_workload_vulnerabilities_kev`,
-   `nais_workload_vulnerabilities_priority` og `nais_workload_risk_score`,
-   inkludert telle-/suppression-semantikk og oppdateringsforsinkelse.
+3. **Bevar eller avvikle varsler eksplisitt.** `nais_workload_vulnerabilities`
+   og `nais_workload_vulnerabilities_kev` er videreført med nye labels, så eksisterende
+   varsler må skrives om. Telle-/suppression-semantikk og oppdateringsforsinkelse
+   står i [drift](operations.md#health-and-diagnostics).
+   Dokumenter videre skjebne for `nais_workload_vulnerabilities_priority` og
+   `nais_workload_risk_score`.
 4. **Migrer vurderinger bevisst.** Ikke gjør `IN_TRIAGE`, `RESOLVED` eller
    `NOT_SET` om til `ACCEPTED_RISK` automatisk. Bevar team, image-/pakkeomfang,
    aliaser og begrunnelse; verifiser restore før overgangen.
