@@ -225,8 +225,9 @@ inventory sync, scanning or enrichment is working.
   refreshed every 5 minutes with a 1-minute query timeout, and a failed refresh
   keeps the previous values; alert on this timestamp to detect stale counts.
   Values lag new scans by up to 5 minutes, and new advisories by the next
-  vulnerability DB update and rescan. Every replica exports the same values, so
-  aggregate with `max`, not `sum`.
+  vulnerability DB update and rescan. Every replica refreshes its own copy, so
+  read one replica, such as the one with the latest timestamp, rather than
+  combining them with `sum` or `max`.
 - `v0s_grpc_request_duration_seconds{method,code}` and Go/process metrics.
 
 Use loop logs as well as metrics to investigate stalled inventory, growing scan

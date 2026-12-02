@@ -215,25 +215,25 @@
       },
       {
         "id": 33, "type": "timeseries", "title": "Unsuppressed vulnerabilities by severity",
-        "description": "Unique unsuppressed vulnerabilities summed over scanned workloads, so a CVE counts once per affected workload. Replicas export identical values and are deduplicated with max. Workloads without a scanned image are not included.",
+        "description": "Unique unsuppressed vulnerabilities summed over scanned workloads, so a CVE counts once per affected workload. Uses the replica with the most recent successful refresh at the end of the time range; replicas refresh independently, so mixing them could double-count. Workloads without a scanned image are not included.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
         "gridPos": {"h": 8, "w": 10, "x": 4, "y": 15},
         "fieldConfig": {"defaults": {"unit": "short", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
         "targets": [
-          {"refId": "A", "range": true, "legendFormat": "{{severity}}", "expr": "sum by (severity) (max by (environment, team, workload, severity) (nais_workload_vulnerabilities{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"}))"}
+          {"refId": "A", "range": true, "legendFormat": "{{severity}}", "expr": "sum by (severity) (nais_workload_vulnerabilities{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} and on (job, instance) topk(1, v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} @ end()))"}
         ]
       },
       {
         "id": 34, "type": "timeseries", "title": "Known exploited vulnerabilities",
-        "description": "Scanned workloads with at least one unsuppressed CISA KEV vulnerability, and KEV vulnerabilities summed over workloads. No data until the KEV catalog is loaded.",
+        "description": "Scanned workloads with at least one unsuppressed CISA KEV vulnerability, and KEV vulnerabilities summed over workloads, from the most recently refreshed replica. Zero when none are affected; no data until the KEV catalog is loaded.",
         "datasource": {"type": "prometheus", "uid": "${datasource}"},
         "gridPos": {"h": 8, "w": 10, "x": 14, "y": 15},
         "fieldConfig": {"defaults": {"unit": "short", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
         "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}},
         "targets": [
-          {"refId": "A", "range": true, "legendFormat": "Affected workloads", "expr": "count(max by (environment, team, workload) (nais_workload_vulnerabilities_kev{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"}) > 0)"},
-          {"refId": "B", "range": true, "legendFormat": "KEV vulnerabilities", "expr": "sum(max by (environment, team, workload) (nais_workload_vulnerabilities_kev{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"}))"}
+          {"refId": "A", "range": true, "legendFormat": "Affected workloads", "expr": "sum((nais_workload_vulnerabilities_kev{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} and on (job, instance) topk(1, v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} @ end())) > bool 0)"},
+          {"refId": "B", "range": true, "legendFormat": "KEV vulnerabilities", "expr": "sum(nais_workload_vulnerabilities_kev{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} and on (job, instance) topk(1, v0s_workload_metrics_last_success_timestamp_seconds{namespace=\"nais-system\", k8s_cluster_name=\"management\", job=\"nais-system/v0s\"} @ end()))"}
         ]
       },
       {
