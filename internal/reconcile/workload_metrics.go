@@ -2,26 +2,33 @@ package reconcile
 
 import (
 	"context"
+	"sync"
+	"time"
 
 	"github.com/nais/v0s/internal/database"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
+const workloadMetricsTimeout = time.Minute
+
 var (
 	workloadVulnerabilitiesDesc = prometheus.NewDesc(
 		"nais_workload_vulnerabilities",
-		"Number of unsuppressed findings in a workload, grouped by severity.",
+		"Number of unique unsuppressed vulnerabilities in a workload, by highest severity.",
 		[]string{"environment", "team", "workload", "severity"}, nil,
 	)
 	workloadKEVDesc = prometheus.NewDesc(
 		"nais_workload_vulnerabilities_kev",
-		"Number of unsuppressed findings in a workload listed in CISA KEV. Absent until the KEV catalog is loaded.",
+		"Number of unique unsuppressed vulnerabilities in a workload listed in CISA KEV. Absent until the KEV catalog is loaded.",
 		[]string{"environment", "team", "workload"}, nil,
 	)
 )
 
 type workloadCollector struct {
-	db *database.DB
+	db        *database.DB
+	mu        sync.RWMutex
+	counts    []database.WorkloadVulnerabilityCounts
+	kevLoaded bool
 }
 
 func (c *workloadCollector) Describe(ch chan<- *prometheus.Desc) {
@@ -29,15 +36,24 @@ func (c *workloadCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- workloadKEVDesc
 }
 
-func (c *workloadCollector) Collect(ch chan<- prometheus.Metric) {
-	ctx, cancel := context.WithTimeout(context.Background(), countTimeout)
+// refresh keeps the previous counts on failure, so a slow query does not make series disappear.
+func (c *workloadCollector) refresh(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, workloadMetricsTimeout)
 	defer cancel()
-	counts, err := c.db.ListWorkloadVulnerabilityCounts(ctx)
+	counts, kevLoaded, err := c.db.ListWorkloadVulnerabilityCounts(ctx)
 	if err != nil {
-		ch <- prometheus.NewInvalidMetric(workloadVulnerabilitiesDesc, err)
-		ch <- prometheus.NewInvalidMetric(workloadKEVDesc, err)
-		return
+		return err
 	}
+	c.mu.Lock()
+	c.counts, c.kevLoaded = counts, kevLoaded
+	c.mu.Unlock()
+	return nil
+}
+
+func (c *workloadCollector) Collect(ch chan<- prometheus.Metric) {
+	c.mu.RLock()
+	counts, kevLoaded := c.counts, c.kevLoaded
+	c.mu.RUnlock()
 	for _, row := range counts {
 		w, s := row.Workload, row.Severity
 		for _, severity := range []struct {
@@ -53,9 +69,13 @@ func (c *workloadCollector) Collect(ch chan<- prometheus.Metric) {
 			ch <- prometheus.MustNewConstMetric(workloadVulnerabilitiesDesc, prometheus.GaugeValue,
 				float64(severity.count), w.Environment, w.Team, w.Name, severity.name)
 		}
-		if row.KEVAvailable {
+		if kevLoaded {
 			ch <- prometheus.MustNewConstMetric(workloadKEVDesc, prometheus.GaugeValue,
 				float64(row.KEV), w.Environment, w.Team, w.Name)
 		}
 	}
+}
+
+func (m *Metrics) refreshWorkloads(ctx context.Context) error {
+	return m.workloads.refresh(ctx)
 }

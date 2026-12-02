@@ -10,7 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
-// countTimeout bounds metrics queries, so a slow database cannot stall a scrape.
+// countTimeout bounds the query behind v0s_images, so a slow database cannot stall a scrape.
 const countTimeout = 5 * time.Second
 
 // Metrics are the loop metrics the Reconciler updates.
@@ -22,10 +22,12 @@ type Metrics struct {
 	fetches           *prometheus.CounterVec
 	dbUpdates         *prometheus.CounterVec
 	enrichmentSuccess *prometheus.GaugeVec
+	workloads         *workloadCollector
 }
 
-// NewMetrics registers loop metrics, scrape-time image and workload counts, and the loaded
-// vulnerability DB version with reg.
+// NewMetrics registers the loop metrics with reg. It also registers v0s_images, which counts db's
+// in-use images at scrape time, and v0s_trivy_db_version_timestamp_seconds, both against the DB
+// version scanner has loaded, and the workload vulnerability counts refreshWorkloads caches.
 func NewMetrics(reg prometheus.Registerer, db *database.DB, scanner Scanner) *Metrics {
 	f := promauto.With(reg)
 	f.NewGaugeFunc(prometheus.GaugeOpts{
@@ -38,8 +40,10 @@ func NewMetrics(reg prometheus.Registerer, db *database.DB, scanner Scanner) *Me
 		}
 		return float64(v.Unix())
 	})
-	reg.MustRegister(&imagesCollector{db: db, scanner: scanner}, &workloadCollector{db: db})
+	workloads := &workloadCollector{db: db}
+	reg.MustRegister(&imagesCollector{db: db, scanner: scanner}, workloads)
 	m := &Metrics{
+		workloads: workloads,
 		inventorySyncs: f.NewCounterVec(prometheus.CounterOpts{
 			Name: "v0s_inventory_syncs_total",
 			Help: "Inventory sync attempts while holding the cluster lock, by result: ok or error. Shutdown cancellations are excluded.",
