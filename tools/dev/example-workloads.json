@@ -1,0 +1,24 @@
+{
+  "environments": [
+    {
+      "environment": "local",
+      "workloads": [
+        {
+          "teamSlug": "nais",
+          "name": "wonderwall",
+          "image": "europe-north1-docker.pkg.dev/nais-io/nais/images/wonderwall:2026-11-30-100213-70b2b31"
+        },
+        {
+          "teamSlug": "nais",
+          "name": "texas",
+          "image": "europe-north1-docker.pkg.dev/nais-io/nais/images/texas@sha256:ee05211329a1a00e967d5d2aa69859a9bbe8eaf2c6e7d69c35319179a76387e9"
+        },
+        {
+          "teamSlug": "nais",
+          "name": "missing-image",
+          "image": "europe-north1-docker.pkg.dev/nais-io/nais/images/does-not-exist:1"
+        }
+      ]
+    }
+  ]
+}

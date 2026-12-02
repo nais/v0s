@@ -2,6 +2,7 @@ bin/
 dist/
 charts/charts/
 mise.local.toml
+/.dev/
 /v0s
 /tools/compare/compare-out/
 __pycache__/
