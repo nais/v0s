@@ -3,13 +3,188 @@ package database_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nais/v0s/internal/database"
+	"github.com/nais/v0s/internal/database/databasetest"
 	"github.com/nais/v0s/internal/v0s"
 )
+
+type summaryTrace struct {
+	aggregates int
+}
+
+func (s *summaryTrace) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if strings.HasPrefix(data.SQL, "WITH selected AS (") {
+		s.aggregates++
+	}
+	return ctx
+}
+
+func (*summaryTrace) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+func TestBatchTeamSummaries(t *testing.T) {
+	fixture := newWorkloadOverviewFixture(t)
+	exec(t, fixture, `
+		INSERT INTO workloads (environment, team, name, image_reference, image_id)
+		SELECT 'e1', 'unscanned', 'app', 'repo/pending:1', id FROM images WHERE sbom_state = 'pending';
+		INSERT INTO workloads (environment, team, name, image_reference, image_id)
+		SELECT 'e1', 'clean', 'app', 'repo/clean:1', id FROM images WHERE name = 'repo/clean';
+	`)
+	trace := &summaryTrace{}
+	cfg := fixture.Pool().Config()
+	cfg.ConnConfig.Tracer = trace
+	pool, err := pgxpool.NewWithConfig(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	db := database.WithPool(pool)
+	teams := []string{"b", "a", "unscanned", "clean", "absent"}
+	got, err := db.BatchGetTeamSummaries(t.Context(), teams, "", nil, database.FindingFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trace.aggregates != 1 || len(got) != len(teams) {
+		t.Fatalf("batch must execute one aggregate for all teams: %d queries, %d rows", trace.aggregates, len(got))
+	}
+	if got[0].Summary.UniqueVulnerabilityCount != 4 || got[0].Summary.UniqueKEVVulnerabilityCount != 2 ||
+		got[0].Summary.SeverityCounts != (database.VulnerabilitySeverityCounts{Critical: 1, Medium: 1, Low: 1, Unknown: 1}) ||
+		got[1].Summary.UniqueVulnerabilityCount != 6 || got[1].Summary.UniqueKEVVulnerabilityCount != 2 ||
+		got[1].Summary.SeverityCounts != (database.VulnerabilitySeverityCounts{Critical: 1, High: 2, Medium: 1, Low: 1, Unknown: 1}) {
+		t.Fatalf("team-local deduplication/severity/KEV: %+v", got)
+	}
+	if got[1].Summary.Coverage != (database.WorkloadCoverage{TotalWorkloadCount: 10, ScannedCount: 5, PendingCount: 1, NoSBOMCount: 1, FailedCount: 2, UnresolvedImageCount: 1}) {
+		t.Fatalf("team coverage: %+v", got[1])
+	}
+	if got[2].Summary.Coverage.TotalWorkloadCount != 1 || got[2].Summary.Coverage.PendingCount != 1 ||
+		got[2].Summary.Coverage.ScannedCount != 0 || got[2].Summary.UniqueVulnerabilityCount != 0 ||
+		got[3].Summary.Coverage.ScannedCount != 1 || got[3].Summary.UniqueVulnerabilityCount != 0 ||
+		got[4].Summary != (database.Summary{}) {
+		t.Fatalf("unscanned, clean and absent selections must remain distinguishable: %+v", got)
+	}
+	for _, selection := range []database.WorkloadFilter{
+		{}, {Environment: "e1"}, {Environment: "e2"},
+		{Selector: selectedWorkloads()}, {Selector: &database.WorkloadSelector{}},
+		{Environment: "e1", Selector: selectedWorkloads()},
+	} {
+		for _, filter := range []database.FindingFilter{
+			{}, {Suppressed: database.SuppressedInclude}, {Suppressed: database.SuppressedOnly},
+			{Severities: []v0s.Severity{v0s.SeverityLow}}, {OnlyKnownExploited: true},
+			{PackageType: "maven"}, {HasFix: true}, {VulnerabilityIDs: []string{"GHSA-D", "D"}},
+			{ImageDigest: "b"}, {Package: "pkg:npm/d@1"}, {PackageType: "missing"},
+		} {
+			got, err := db.BatchGetTeamSummaries(t.Context(), teams, selection.Environment, selection.Selector, filter)
+			if err != nil || len(got) != len(teams) {
+				t.Fatalf("batch: %+v, %v", got, err)
+			}
+			for i, team := range teams {
+				selection.Teams = []string{team}
+				want, err := db.GetSummary(t.Context(), selection, filter)
+				if err != nil || got[i].Team != team || got[i].Summary != want {
+					t.Fatalf("team %s selection %+v filter %+v: got %+v; want %+v, %v", team, selection, filter, got[i], want, err)
+				}
+			}
+		}
+	}
+	exec(t, fixture, `UPDATE workloads SET image_id = NULL, resolve_error = 'image no longer resolves' WHERE team = 'b'`)
+	changed, err := db.BatchGetTeamSummaries(t.Context(), teams[:2], "", nil, database.FindingFilter{})
+	if err != nil || changed[0].Summary.UniqueVulnerabilityCount != 0 || changed[0].Summary.Coverage.UnresolvedImageCount != 1 ||
+		changed[1].Summary != got[1].Summary {
+		t.Fatalf("current-image change must be team-local: %+v, %v", changed, err)
+	}
+}
+
+func BenchmarkTeamSummaries(b *testing.B) {
+	db := databasetest.New(b)
+	if _, err := db.Pool().Exec(b.Context(), `
+		INSERT INTO images (name, digest, sbom_state, sbom, scanned_at)
+		SELECT 'repo/app-' || n, 'digest-' || n, 'fetched', '', now() FROM generate_series(1, 10) n;
+		INSERT INTO vulnerabilities (id, db_version)
+		SELECT 'CVE-' || n, now() FROM generate_series(1, 100) n;
+		INSERT INTO findings (image_id, vulnerability_id, purl, package_key, installed_version, status, severity)
+		SELECT i.id, v.id, 'pkg:npm/package@1', 'pkg:npm/package', '1', 'affected',
+			(ARRAY['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])[i.id % 5 + 1]
+		FROM images i CROSS JOIN vulnerabilities v;
+		INSERT INTO workloads (environment, team, name, image_reference, image_id)
+		SELECT 'prod', 'team-' || t, 'app-' || i.id, i.name || ':1', i.id
+		FROM generate_series(1, 100) t CROSS JOIN images i;
+		INSERT INTO kev (cve, date_added, known_ransomware_campaign) VALUES ('CVE-1', '2026-01-02', false);
+		ANALYZE;
+	`); err != nil {
+		b.Fatal(err)
+	}
+	for _, size := range []int{10, 100} {
+		teams := make([]string, size)
+		for i := range teams {
+			teams[i] = fmt.Sprintf("team-%d", i+1)
+		}
+		for _, batch := range []bool{false, true} {
+			b.Run(fmt.Sprintf("teams_%d/batch_%t", size, batch), func(b *testing.B) {
+				for b.Loop() {
+					var results []database.TeamSummary
+					if batch {
+						var err error
+						results, err = db.BatchGetTeamSummaries(b.Context(), teams, "", nil, database.FindingFilter{})
+						if err != nil {
+							b.Fatal(err)
+						}
+					} else {
+						for _, team := range teams {
+							summary, err := db.GetSummary(b.Context(), database.WorkloadFilter{Teams: []string{team}}, database.FindingFilter{})
+							if err != nil {
+								b.Fatal(err)
+							}
+							results = append(results, database.TeamSummary{Team: team, Summary: summary})
+						}
+					}
+					if len(results) != size {
+						b.Fatalf("expected %d team results, got %d", size, len(results))
+					}
+					for i, result := range results {
+						if result.Team != teams[i] || result.Summary.UniqueVulnerabilityCount != 100 ||
+							result.Summary.SeverityCounts.Critical != 100 || result.Summary.UniqueKEVVulnerabilityCount != 1 ||
+							result.Summary.Coverage.ScannedCount != 10 {
+							b.Fatalf("unexpected summary: %+v", result)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestBatchTeamSummaryLimitsAndErrors(t *testing.T) {
+	db := newWorkloadOverviewFixture(t)
+	teams := make([]string, database.MaxTeamSummaryBatchSize)
+	for i := range teams {
+		teams[i] = fmt.Sprintf("absent-%03d", i)
+	}
+	got, err := db.BatchGetTeamSummaries(t.Context(), teams, "", nil, database.FindingFilter{})
+	if err != nil || len(got) != len(teams) {
+		t.Fatalf("maximum batch: %d results, %v", len(got), err)
+	}
+	for _, batch := range [][]string{nil, {}, {""}, {" "}, {"a", "a"}, append(teams, "overflow")} {
+		if got, err := db.BatchGetTeamSummaries(t.Context(), batch, "", nil, database.FindingFilter{}); !errors.Is(err, database.ErrInvalid) || got != nil {
+			t.Fatalf("invalid batch: %+v, %v", got, err)
+		}
+	}
+	if _, err := db.BatchGetTeamSummaries(t.Context(), []string{"a"}, "", nil, database.FindingFilter{Teams: []string{"a"}}); !errors.Is(err, database.ErrInvalid) {
+		t.Fatalf("scoped finding filter: %v", err)
+	}
+	exec(t, db, `DELETE FROM kev`)
+	for _, selector := range []*database.WorkloadSelector{nil, {}} {
+		if got, err := db.BatchGetTeamSummaries(t.Context(), teams, "", selector, database.FindingFilter{}); !errors.Is(err, database.ErrUnavailable) || got != nil {
+			t.Fatalf("missing KEV must fail entire batch: %+v, %v", got, err)
+		}
+	}
+}
 
 func TestSummaryGlobalCountsAndFilters(t *testing.T) {
 	db := newWorkloadOverviewFixture(t)

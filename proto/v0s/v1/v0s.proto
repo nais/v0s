@@ -29,6 +29,9 @@ service VulnerabilityService {
   // GetSummary returns global finding aggregates and coverage for one workload
   // selection. Team-scoped and tenant-wide reads use this same operation.
   rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse);
+  // BatchGetTeamSummaries applies GetSummary semantics independently per team.
+  // One snapshot per batch; any error fails the entire batch without partial results.
+  rpc BatchGetTeamSummaries(BatchGetTeamSummariesRequest) returns (BatchGetTeamSummariesResponse);
   // GetVulnerability returns the vulnerability record for an ID or alias.
   rpc GetVulnerability(GetVulnerabilityRequest) returns (GetVulnerabilityResponse);
   // SearchComponents finds packages in SBOMs of images in use, whether or not they have findings.
@@ -237,6 +240,31 @@ message GetSummaryRequest {
   // team/environment/workload must be empty; scope comes only from this request.
   // Suppressed findings are excluded by default.
   FindingFilter finding_filter = 5;
+}
+
+message BatchGetTeamSummariesRequest {
+  // Required: 1 to 100 distinct, nonblank team names. Empty is not tenant-wide.
+  repeated string teams = 1;
+  string environment = 2;
+  // Intersect with teams and environment. Omitted: no extra restriction;
+  // present-empty: no workloads. Uses each workload's current image in v0s.
+  WorkloadSelector workload_selector = 3;
+  // Same unscoped filter and default suppression policy as GetSummary.
+  // Does not restrict coverage.
+  FindingFilter finding_filter = 4;
+}
+
+message BatchGetTeamSummariesResponse {
+  // Exactly one entry per requested team, in request order, including empty
+  // selections. A team absent from inventory has zero selected workloads;
+  // this is not team-existence validation. KEV availability is still required.
+  repeated TeamSummary summaries = 1;
+}
+
+message TeamSummary {
+  string team = 1;
+  // Always present, including coverage and severity_counts for empty selections.
+  GetSummaryResponse summary = 2;
 }
 
 // All counts use one database snapshot. KEV availability is required even for an
