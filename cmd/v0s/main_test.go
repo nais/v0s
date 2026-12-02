@@ -53,6 +53,27 @@ func (fakeScanner) Scan(context.Context, []byte) (v0s.ScanResult, time.Time, err
 
 func TestProbeHandlerServesMetrics(t *testing.T) {
 	db := databasetest.New(t)
+	if err := db.SyncWorkloadImages(t.Context(), "dev", []v0s.WorkloadImage{
+		{Environment: "dev", Team: "team", Workload: "app", ImageName: "repo/app", Digest: "sha256:app"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	images, err := db.DueSBOMFetches(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(images) != 1 {
+		t.Fatalf("got %d images, want 1", len(images))
+	}
+	if err := db.StoreSBOM(t.Context(), images[0].ID, []byte("sbom")); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.StoreScan(t.Context(), images[0].ID, time.Now(), v0s.ScanResult{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.ReplaceKEV(t.Context(), []v0s.KEV{{CVE: "CVE-1", DateAdded: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
 	reg := prometheus.NewRegistry()
 	reconcile.NewMetrics(reg, db, fakeScanner{})
 	srv := httptest.NewServer(newProbeHandler(db, reg, slog.New(slog.DiscardHandler)))
@@ -70,8 +91,10 @@ func TestProbeHandlerServesMetrics(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET /metrics: %s", resp.Status)
 	}
-	if !strings.Contains(string(body), "\nv0s_images{") {
-		t.Errorf("GET /metrics has no v0s_images:\n%s", body)
+	for _, name := range []string{"v0s_images", "nais_workload_vulnerabilities", "nais_workload_vulnerabilities_kev"} {
+		if !strings.Contains(string(body), "\n"+name+"{") {
+			t.Errorf("GET /metrics has no %s:\n%s", name, body)
+		}
 	}
 }
 
