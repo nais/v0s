@@ -5,6 +5,7 @@ protoc-gen-go = "1.36.11"
 protoc-gen-go-grpc = "1.5.1"
 helm = "4.1.0"
 jq = "1.8.2"
+grpcurl = "1.9.4"
 
 [tasks.build]
 description = "Build the v0s binary"
@@ -68,6 +69,10 @@ export LISTEN_ADDR=${LISTEN_ADDR:-localhost:50051}
 export PROBE_ADDR=${PROBE_ADDR:-localhost:8080}
 exec go run ./cmd/v0s
 '''
+
+[tasks."dev:findings"]
+description = "List findings from local v0s: mise run dev:findings [--team T] [--workload W] [--env E] [--severity S,S] [--suppressed include|only] [--size N] [--json]"
+run = "tools/dev/findings.sh"
 
 [tasks.fmt]
 description = "Format Go code"

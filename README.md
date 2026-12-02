@@ -92,6 +92,15 @@ grpcurl -plaintext localhost:50051 describe v0s.v1.VulnerabilityService
 grpcurl -plaintext -d '{"pageSize": 5}' localhost:50051 v0s.v1.VulnerabilityService/ListFindings
 ```
 
+Or list findings as a table, most severe first. `--workload` alone looks up its
+team and environment and shows the image status:
+
+```sh
+mise run dev:findings --team team-a
+mise run dev:findings --workload app --severity critical,high
+mise run dev:findings --help
+```
+
 `mise run dev:down` stops PostgreSQL and keeps its data;
 `docker compose down --volumes` also deletes it.
 
