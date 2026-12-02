@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/nais/v0s/internal/database"
+	"github.com/nais/v0s/internal/v0s"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
@@ -57,17 +58,17 @@ func (c *workloadCollector) Collect(ch chan<- prometheus.Metric) {
 	for _, row := range counts {
 		w, s := row.Workload, row.Severity
 		for _, severity := range []struct {
-			name  string
+			name  v0s.Severity
 			count int64
 		}{
-			{"CRITICAL", s.Critical},
-			{"HIGH", s.High},
-			{"MEDIUM", s.Medium},
-			{"LOW", s.Low},
-			{"UNKNOWN", s.Unknown},
+			{v0s.SeverityCritical, s.Critical},
+			{v0s.SeverityHigh, s.High},
+			{v0s.SeverityMedium, s.Medium},
+			{v0s.SeverityLow, s.Low},
+			{v0s.SeverityUnknown, s.Unknown},
 		} {
 			ch <- prometheus.MustNewConstMetric(workloadVulnerabilitiesDesc, prometheus.GaugeValue,
-				float64(severity.count), w.Environment, w.Team, w.Name, severity.name)
+				float64(severity.count), w.Environment, w.Team, w.Name, string(severity.name))
 		}
 		if kevLoaded {
 			ch <- prometheus.MustNewConstMetric(workloadKEVDesc, prometheus.GaugeValue,
@@ -77,5 +78,9 @@ func (c *workloadCollector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (m *Metrics) refreshWorkloads(ctx context.Context) error {
-	return m.workloads.refresh(ctx)
+	if err := m.workloads.refresh(ctx); err != nil {
+		return err
+	}
+	m.workloadsSuccess.SetToCurrentTime()
+	return nil
 }

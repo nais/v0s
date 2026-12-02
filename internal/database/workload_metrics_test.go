@@ -2,7 +2,6 @@ package database_test
 
 import (
 	"reflect"
-	"slices"
 	"testing"
 
 	"github.com/nais/v0s/internal/database"
@@ -15,32 +14,31 @@ func TestWorkloadVulnerabilityCountsMatchOverview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]database.WorkloadVulnerabilityCounts{}
+	want := map[database.WorkloadRef]database.WorkloadVulnerabilityCounts{}
 	for _, o := range overview.Workloads {
 		w := o.Workload
 		if w.Image == nil || w.Image.SBOMState != v0s.SBOMFetched || w.Image.ScannedAt.IsZero() {
 			continue
 		}
 		ref := database.WorkloadRef{Environment: w.Environment, Team: w.Team, Name: w.Name}
-		want[ref.Environment+"/"+ref.Team+"/"+ref.Name] = database.WorkloadVulnerabilityCounts{
+		want[ref] = database.WorkloadVulnerabilityCounts{
 			Workload: ref, Severity: o.Counts.SeverityCounts, KEV: o.Counts.UniqueKEVVulnerabilityCount,
 		}
+	}
+	if _, ok := want[database.WorkloadRef{Environment: "e1", Team: "a", Name: "clean"}]; !ok {
+		t.Fatalf("fixture lacks the scanned clean workload: %v", want)
 	}
 
 	counts, kevLoaded, err := db.ListWorkloadVulnerabilityCounts(t.Context())
 	if err != nil || !kevLoaded {
 		t.Fatalf("counts: kevLoaded=%v, err=%v", kevLoaded, err)
 	}
-	got := map[string]database.WorkloadVulnerabilityCounts{}
+	got := map[database.WorkloadRef]database.WorkloadVulnerabilityCounts{}
 	for _, c := range counts {
-		got[c.Workload.Environment+"/"+c.Workload.Team+"/"+c.Workload.Name] = c
+		got[c.Workload] = c
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("counts = %+v\nwant overview %+v", got, want)
-	}
-	if _, ok := got["e1/a/clean"]; !ok || slices.ContainsFunc([]string{"e1/a/pending", "e1/a/scan-failed", "e1/a/unresolved"},
-		func(k string) bool { _, ok := got[k]; return ok }) {
-		t.Errorf("want only scanned workloads, including clean ones: %v", got)
 	}
 
 	exec(t, db, `DELETE FROM kev`)

@@ -214,10 +214,19 @@ inventory sync, scanning or enrichment is working.
 - `nais_workload_vulnerabilities{environment,team,workload,severity}` and
   `nais_workload_vulnerabilities_kev{environment,team,workload}`: unique
   unsuppressed vulnerabilities per scanned workload, counted like the workload
-  overview (highest severity per canonical ID). Refreshed every 5 minutes; a
-  failed refresh keeps the previous values. The KEV series is absent until the
-  KEV catalog is loaded. Every replica exports the same values, so aggregate
-  with `max`, not `sum`.
+  overview (highest severity per canonical ID). `severity` is `CRITICAL`,
+  `HIGH`, `MEDIUM`, `LOW` or `UNKNOWN`, and all five are exported, with zeros.
+  Workloads without a scanned image (pending, missing or failed SBOM, failed
+  scan, unresolved reference) have no series, which is not the same as zero.
+  The KEV series is absent until the KEV catalog is loaded. Labels differ from
+  v13s (`workload_cluster`, `workload_namespace`, `workload_name`,
+  `workload_type`, `UNASSIGNED`), so existing alerts must be rewritten.
+- `v0s_workload_metrics_last_success_timestamp_seconds`: the counts above are
+  refreshed every 5 minutes with a 1-minute query timeout, and a failed refresh
+  keeps the previous values; alert on this timestamp to detect stale counts.
+  Values lag new scans by up to 5 minutes, and new advisories by the next
+  vulnerability DB update and rescan. Every replica exports the same values, so
+  aggregate with `max`, not `sum`.
 - `v0s_grpc_request_duration_seconds{method,code}` and Go/process metrics.
 
 Use loop logs as well as metrics to investigate stalled inventory, growing scan

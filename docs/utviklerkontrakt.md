@@ -127,8 +127,9 @@ Se [verifiseringsmetoden](verification.md#findings-and-coverage).
    skilles fra vellykket analyse uten treff. Dette er et integrasjonskrav,
    ikke noe denne dokumentasjonen implementerer.
 3. **Bevar eller avvikle varsler eksplisitt.** `nais_workload_vulnerabilities`
-   og `nais_workload_vulnerabilities_kev` er bevart, med telle-/suppression-semantikk
-   og oppdateringsforsinkelse i [drift](operations.md#health-and-diagnostics).
+   og `nais_workload_vulnerabilities_kev` er videreført med nye labels, så eksisterende
+   varsler må skrives om. Telle-/suppression-semantikk og oppdateringsforsinkelse
+   står i [drift](operations.md#health-and-diagnostics).
    Dokumenter videre skjebne for `nais_workload_vulnerabilities_priority` og
    `nais_workload_risk_score`.
 4. **Migrer vurderinger bevisst.** Ikke gjør `IN_TRIAGE`, `RESOLVED` eller

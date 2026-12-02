@@ -23,11 +23,12 @@ type Metrics struct {
 	dbUpdates         *prometheus.CounterVec
 	enrichmentSuccess *prometheus.GaugeVec
 	workloads         *workloadCollector
+	workloadsSuccess  prometheus.Gauge
 }
 
 // NewMetrics registers the loop metrics with reg. It also registers v0s_images, which counts db's
 // in-use images at scrape time, and v0s_trivy_db_version_timestamp_seconds, both against the DB
-// version scanner has loaded, and the workload vulnerability counts refreshWorkloads caches.
+// version scanner has loaded. The workload vulnerability counts are cached by refreshWorkloads.
 func NewMetrics(reg prometheus.Registerer, db *database.DB, scanner Scanner) *Metrics {
 	f := promauto.With(reg)
 	f.NewGaugeFunc(prometheus.GaugeOpts{
@@ -73,6 +74,10 @@ func NewMetrics(reg prometheus.Registerer, db *database.DB, scanner Scanner) *Me
 			Name: "v0s_enrichment_last_success_timestamp_seconds",
 			Help: "When this replica last replaced a feed's table, by feed: epss or kev.",
 		}, []string{"feed"}),
+		workloadsSuccess: f.NewGauge(prometheus.GaugeOpts{
+			Name: "v0s_workload_metrics_last_success_timestamp_seconds",
+			Help: "When this replica last refreshed the workload vulnerability counts, 0 until the first success.",
+		}),
 	}
 	for _, result := range []string{"ok", "error"} {
 		m.inventorySyncs.WithLabelValues(result)

@@ -28,14 +28,19 @@ func (db *DB) ListWorkloadVulnerabilityCounts(ctx context.Context) (counts []Wor
 	case !errors.Is(err, ErrUnavailable):
 		return nil, false, err
 	}
-	rows, err := tx.Query(ctx, `WITH `+workloadCounts("s.team IS NULL")+`
+	var args sqlArgs
+	where, err := FindingFilter{}.conditions(&args)
+	if err != nil {
+		return nil, false, err
+	}
+	rows, err := tx.Query(ctx, `WITH `+workloadCounts(and(where))+`
 		SELECT w.environment, w.team, w.name,
 			coalesce(c.critical, 0), coalesce(c.high, 0), coalesce(c.medium, 0),
 			coalesce(c.low, 0), coalesce(c.unknown, 0), coalesce(c.kev_count, 0)
 		FROM workloads w
 		LEFT JOIN counts c USING (environment, team, name)
 		JOIN images i ON i.id = w.image_id
-		WHERE i.sbom_state = 'fetched' AND i.scanned_at IS NOT NULL`)
+		WHERE i.sbom_state = 'fetched' AND i.scanned_at IS NOT NULL`, args...)
 	if err != nil {
 		return nil, false, fmt.Errorf("listing workload vulnerability counts: %w", err)
 	}

@@ -7,10 +7,11 @@ import (
 
 	"github.com/nais/v0s/internal/database/databasetest"
 	"github.com/nais/v0s/internal/v0s"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-func TestWorkloadCollectorKeepsCountsAfterFailedRefresh(t *testing.T) {
+func TestWorkloadMetricsRefresh(t *testing.T) {
 	ctx := t.Context()
 	db := databasetest.New(t)
 	if err := db.SyncWorkloadImages(ctx, "dev", []v0s.WorkloadImage{{
@@ -29,19 +30,34 @@ func TestWorkloadCollectorKeepsCountsAfterFailedRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	c := &workloadCollector{db: db}
-	if err := c.refresh(ctx); err != nil {
+	m := NewMetrics(prometheus.NewRegistry(), db, fakeScanner{})
+	if err := m.refreshWorkloads(ctx); err != nil {
 		t.Fatal(err)
 	}
+	succeeded := testutil.ToFloat64(m.workloadsSuccess)
+	if succeeded == 0 {
+		t.Fatal("success timestamp not set")
+	}
+
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	if err := c.refresh(canceled); err == nil {
+	if err := m.refreshWorkloads(canceled); err == nil {
 		t.Fatal("refresh with canceled context succeeded")
 	}
-	if n := testutil.CollectAndCount(c, "nais_workload_vulnerabilities"); n != 5 {
-		t.Errorf("severity series = %d, want 5 kept from the last refresh", n)
+	if n := testutil.CollectAndCount(m.workloads, "nais_workload_vulnerabilities"); n != 5 {
+		t.Errorf("severity series after failed refresh = %d, want the previous 5", n)
 	}
-	if n := testutil.CollectAndCount(c, "nais_workload_vulnerabilities_kev"); n != 0 {
-		t.Errorf("KEV series = %d, want none before the catalog is loaded", n)
+	if got := testutil.ToFloat64(m.workloadsSuccess); got != succeeded {
+		t.Errorf("failed refresh moved the success timestamp to %v", got)
+	}
+
+	if err := db.SyncWorkloadImages(ctx, "dev", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.refreshWorkloads(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := testutil.CollectAndCount(m.workloads, "nais_workload_vulnerabilities"); n != 0 {
+		t.Errorf("severity series after the workload was removed = %d, want 0", n)
 	}
 }
