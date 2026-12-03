@@ -142,7 +142,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: nais/fasit-deploy@53e433b1bdd08fc622e03a78584c0832c9083bd3 # v4.1.1
+      - uses: nais/fasit-deploy@80eadb41b3fa0489493693c5876737c67610cd5d # v4.2.0
         with:
           chart: oci://europe-north1-docker.pkg.dev/nais-io/nais/feature/v0s
           version: ${{ needs.publish.outputs.version }}
