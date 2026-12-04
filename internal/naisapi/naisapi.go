@@ -72,6 +72,10 @@ func (inv *Inventory) Snapshot(ctx context.Context) (map[string][]v0s.WorkloadIm
 		}
 	}
 	digests, errs := inv.resolve(ctx, tags)
+	// Lookups skipped on shutdown are not resolve errors to report.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 
 	out := make(map[string][]v0s.WorkloadImage, len(envs))
 	for _, env := range envs {
@@ -137,15 +141,26 @@ func (inv *Inventory) resolve(ctx context.Context, tags []name.Tag) (map[string]
 			continue
 		}
 		wg.Go(func() {
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			resolveCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
-			digest, err := inv.resolver.Digest(resolveCtx, tag)
-			cancel()
+			// Waiting lookups stop on cancellation: credential helpers can ignore it, so
+			// running every remaining lookup would delay shutdown.
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-ctx.Done():
+			}
+			var digest string
+			err := ctx.Err()
+			if err == nil {
+				resolveCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
+				digest, err = inv.resolver.Digest(resolveCtx, tag)
+				cancel()
+			}
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
-				inv.log.With("image", key, "err", err).Warn("resolving image tag")
+				if ctx.Err() == nil {
+					inv.log.With("image", key, "err", err).Warn("resolving image tag")
+				}
 				errs[key] = fmt.Errorf("resolving %s: %w", key, err)
 				return
 			}

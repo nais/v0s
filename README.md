@@ -50,6 +50,64 @@ Green builds on `main` publish signed images and Helm charts to GAR, then assign
 the chart through Fasit to `ci-nais` management with a wait for success before
 assigning all management environments.
 
+### Local development
+
+Runs PostgreSQL in Docker and v0s plus a Nais API mock on the host. The mock
+serves `Workloads.ListImages` from a JSON fixture and rereads it on every sync.
+
+```sh
+mise run dev:run
+```
+
+This starts PostgreSQL on localhost:5433 and applies migrations (`dev:up`),
+then runs the mock on localhost:3001 and v0s with gRPC on localhost:50051 and
+probes on localhost:8080. Ctrl-C stops v0s and the mock; PostgreSQL keeps
+running. To restart v0s alone, run the mock separately with `mise run dev:mock`:
+`dev:run` does not start one when localhost:3001 is taken.
+
+Without `.dev/workloads.json`, the mock serves
+[`tools/dev/example-workloads.json`](tools/dev/example-workloads.json): two
+public, attested Nais images and one that does not resolve. To use real
+workloads, export them from one or more clusters; no restart is needed:
+
+```sh
+mise run dev:export dev-gcp prod-gcp   # CONTEXT[=ENVIRONMENT]...
+```
+
+Each kube context becomes an environment; namespaces are teams. The image comes
+from the workload's Deployment or CronJob, falling back to the Application or
+Naisjob spec. `.dev/` is gitignored; the fixture holds real tenant data.
+
+v0s then resolves tags, fetches and verifies attestations and scans as in a
+cluster, using your local registry credentials: for GAR, those from
+`gcloud auth application-default login`; for other registries, your Docker
+config. Images you cannot read end up `failed` or `no_sbom`. The first run
+downloads the Trivy DB (about 2 GB unpacked) to
+`.dev/trivy-db`; enrichment fetches EPSS and KEV from FIRST and CISA. Override
+`GITHUB_ORGANIZATIONS` (default `navikt,nais`) and other settings through the
+environment.
+
+For API work without registries, `mise run dev:seed` adds fake findings in
+environment `local-seed`, which syncs leave alone. Then, with
+[grpcurl](https://github.com/fullstorydev/grpcurl):
+
+```sh
+grpcurl -plaintext localhost:50051 describe v0s.v1.VulnerabilityService
+grpcurl -plaintext -d '{"pageSize": 5}' localhost:50051 v0s.v1.VulnerabilityService/ListFindings
+```
+
+Or list findings as a table, most severe first. `--workload` alone looks up its
+team and environment and shows the image status:
+
+```sh
+mise run dev:findings --team team-a
+mise run dev:findings --workload app --severity critical,high
+mise run dev:findings --help
+```
+
+`mise run dev:down` stops PostgreSQL and keeps its data;
+`docker compose down --volumes` also deletes it.
+
 ## Go client
 
 Import `github.com/nais/v0s/api/v0s/v1`. The client module requires Go 1.26.11,

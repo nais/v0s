@@ -4,6 +4,8 @@ buf = "1.68.1"
 protoc-gen-go = "1.36.11"
 protoc-gen-go-grpc = "1.5.1"
 helm = "4.1.0"
+jq = "1.8.2"
+grpcurl = "1.9.4"
 
 [tasks.build]
 description = "Build the v0s binary"
@@ -31,6 +33,40 @@ run = [
   "buf generate",
   "buf generate third_party/naisapi --template buf.gen.naisapi.yaml",
 ]
+
+[tasks."dev:up"]
+description = "Start local PostgreSQL and apply migrations"
+env = { DATABASE_URL = "postgres://postgres:postgres@localhost:5433/v0s?sslmode=disable" }
+run = [
+  "docker compose up --detach --wait",
+  "go run ./cmd/v0s migrate",
+]
+
+[tasks."dev:down"]
+description = "Stop local PostgreSQL, keeping its data"
+run = "docker compose down"
+
+[tasks."dev:seed"]
+description = "Insert offline fake findings into local PostgreSQL"
+depends = ["dev:up"]
+run = "docker compose exec -T postgres psql -U postgres -d v0s -v ON_ERROR_STOP=1 < tools/dev/seed.sql"
+
+[tasks."dev:export"]
+description = "Export workloads from kube contexts to .dev/workloads.json: mise run dev:export CONTEXT[=ENVIRONMENT]..."
+run = "tools/dev/export-workloads.sh"
+
+[tasks."dev:mock"]
+description = "Serve the Nais API mock on localhost:3001 from .dev/workloads.json, or the example fixture"
+run = 'exec go run ./tools/dev/naisapi-mock -fixture "${FIXTURE:-.dev/workloads.json,tools/dev/example-workloads.json}"'
+
+[tasks."dev:run"]
+description = "Run v0s against local PostgreSQL, with the Nais API mock unless one is running"
+depends = ["dev:up"]
+run = "tools/dev/run.sh"
+
+[tasks."dev:findings"]
+description = "List findings from local v0s: mise run dev:findings [--team T] [--workload W] [--env E] [--severity S,S] [--suppressed include|only] [--size N] [--json]"
+run = "tools/dev/findings.sh"
 
 [tasks.fmt]
 description = "Format Go code"
