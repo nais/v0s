@@ -112,10 +112,13 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 			count(*) FILTER (WHERE severity_rank = 1) AS low,
 			count(*) FILTER (WHERE severity_rank = 0) AS unknown
 		FROM per_vulnerability GROUP BY scope
+	), per_workload AS (
+		SELECT scope, environment, team, name, bool_or(kev) AS kev
+		FROM matching GROUP BY scope, environment, team, name
 	), workload_totals AS (
-		SELECT scope, count(DISTINCT (environment, team, name)) AS affected_count,
-			count(DISTINCT (environment, team, name)) FILTER (WHERE kev) AS kev_affected_count
-		FROM matching GROUP BY scope
+		SELECT scope, count(*) AS affected_count,
+			count(*) FILTER (WHERE kev) AS kev_affected_count
+		FROM per_workload GROUP BY scope
 	), coverage AS (
 		SELECT scope, count(*) AS total,
 			count(*) FILTER (WHERE status = 'scanned') AS scanned,

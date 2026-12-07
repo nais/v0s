@@ -253,8 +253,10 @@ fields in its separate `FindingFilter`, sharing that validation with the
 workload overview. SQL aggregates matching workload/package occurrences by
 canonical ID globally, rather than summing per-workload unique counts. Highest
 known matching severity is chosen with the existing semantic rank expression
-after filtering. A second aggregate over those matching occurrences counts
-distinct full workload identities, including the KEV subset.
+after filtering. A second aggregate groups those matching occurrences by scope
+and full workload identity, using `bool_or(kev)` to record whether any matching
+finding is in KEV. Counting those groups gives affected workloads and the KEV
+subset without sorting all occurrences for composite `COUNT(DISTINCT ...)`.
 
 Coverage is computed independently from all selected workloads left-joined to
 images. Its SQL CASE follows `Image.Status()` precedence, with a separate category

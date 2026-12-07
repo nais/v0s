@@ -101,6 +101,22 @@ func TestBatchTeamSummaries(t *testing.T) {
 	}
 }
 
+func BenchmarkTenantSummary(b *testing.B) {
+	db := newFindingsBenchmark(b)
+	want := database.Summary{
+		FindingCount: 200000, UniqueVulnerabilityCount: 20, AffectedWorkloadCount: 5000,
+		SeverityCounts:              database.VulnerabilitySeverityCounts{High: 20},
+		UniqueKEVVulnerabilityCount: 1, KEVAffectedWorkloadCount: 5000,
+		Coverage: database.WorkloadCoverage{TotalWorkloadCount: 5000, PendingCount: 5000},
+	}
+	for b.Loop() {
+		got, err := db.GetSummary(b.Context(), database.WorkloadFilter{}, database.FindingFilter{})
+		if err != nil || got != want {
+			b.Fatalf("summary = %+v, %v; want %+v", got, err, want)
+		}
+	}
+}
+
 func BenchmarkTeamSummaries(b *testing.B) {
 	db := databasetest.New(b)
 	if _, err := db.Pool().Exec(b.Context(), `
