@@ -4,6 +4,8 @@ metadata:
   name: {{ .Release.Name }}
   labels:
     app: {{ .Release.Name }}
+    # Also sends the per-workload metrics to the teams' Mimir tenant (see nais/helm-charts features/alloy).
+    nais.io/prometheus: management-to-tenant
 spec:
   selector:
     matchLabels:
