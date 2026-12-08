@@ -71,14 +71,23 @@ func NewFetcher(ctx context.Context, organizations []string, email EmailSigners,
 		return nil, fmt.Errorf("getting sigstore trusted root: %w", err)
 	}
 	return &Fetcher{
-		log: log,
-		keychain: lifetimeKeychain{
-			ctx:      ctx,
-			keychain: authn.NewMultiKeychain(authn.DefaultKeychain, google.Keychain, github.Keychain),
-		},
+		log:         log,
+		keychain:    Keychain(ctx),
 		trustedRoot: trustedRoot,
 		identities:  identities,
 	}, nil
+}
+
+// Keychain returns registry credentials for the service, which ends with ctx.
+//
+// google.Keychain comes first: it only answers for GCR and Artifact Registry and caches its
+// token, whereas the Docker config's gcloud credential helper is run again for every lookup.
+// In a cluster there is no Docker config, so the order only matters locally.
+func Keychain(ctx context.Context) authn.Keychain {
+	return lifetimeKeychain{
+		ctx:      ctx,
+		keychain: authn.NewMultiKeychain(google.Keychain, authn.DefaultKeychain, github.Keychain),
+	}
 }
 
 // lifetimeKeychain keeps cached token sources on the service context rather than

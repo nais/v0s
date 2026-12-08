@@ -162,3 +162,17 @@ func TestTagResolution(t *testing.T) {
 		t.Errorf("registry asked %d times, want twice: once failing, once more after", len(resolver.calls))
 	}
 }
+
+func TestCancelledSnapshotSkipsLookups(t *testing.T) {
+	client := environments(env("dev", workload("team", "app", "ghcr.io/nais/app:latest")))
+	resolver := &fakeResolver{digests: map[string]string{"ghcr.io/nais/app:latest": digestA}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, err := newInventory(client, resolver).Snapshot(ctx); !errors.Is(err, context.Canceled) {
+		t.Errorf("Snapshot error = %v, want context.Canceled", err)
+	}
+	if len(resolver.calls) != 0 {
+		t.Errorf("registry asked %d times after cancellation, want none", len(resolver.calls))
+	}
+}

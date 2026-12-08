@@ -152,8 +152,9 @@ is vendored in [`third_party/naisapi`](../third_party/naisapi/workloads.proto).
 Deploy a compatible Nais API before a v0s build that requires it.
 
 The process needs writable storage for the Trivy cache and Sigstore's trust root
-under `$HOME/.sigstore`. Registry credentials use the default, Google and GitHub
-keychains. Egress must cover the workload registries and their authentication and
+under `$HOME/.sigstore`. Registry credentials use the Google, default (Docker
+config) and GitHub keychains, in that order; tag resolution and attestation fetches
+share them. Egress must cover the workload registries and their authentication and
 redirect hosts, the configured Trivy DB registries, Sigstore, FIRST EPSS and CISA
 KEV. A blocked attestation lookup is an error, not evidence that no SBOM exists.
 
