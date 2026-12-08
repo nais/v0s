@@ -135,7 +135,7 @@ aggregation instead of sorting every matching finding for `count(DISTINCT ...)`.
 EXCLUDE and ONLY still use the occurrence query for the total, page and probe
 because suppression can differ between workloads sharing an image.
 
-For `GetSummary`, compare omitted, explicit-all and explicit-subset selectors:
+For `GetSummary`, compare omitted, empty, explicit-all and explicit-subset selectors:
 
 ```sh
 mise exec -- go test ./internal/database -run '^$' \
@@ -151,11 +151,23 @@ workloads. Counts, highest severities, KEV and coverage are checked against an
 independent in-memory calculation from the synthetic fixture rules; omitted and
 explicit-all cover the same workloads. Selectors are constructed before timing,
 but their production normalization and SQL construction remain inside it.
+Each selection runs separately with `auto`, `force_custom_plan` and
+`force_generic_plan`, using a fresh single-connection pool and six untimed,
+result-checked warm-up calls. The plan mode is configured only on the benchmark
+connection, not globally. After warm-up, the benchmark checks the actual named
+statement's `pg_prepared_statements` counters before and after timing on the same
+backend. `custom-plans/op` and `generic-plans/op` must sum to one; forced modes
+are verified for parameterized statements. Omitted and empty selectors have no
+SQL parameters, so PostgreSQL uses generic plans even in `force_custom_plan`.
 Reports include pool-acquisition statistics and client-observed aggregate time
 through row consumption. Test-only query tracing adds overhead, especially when
 copying selector argument references; compare the same harness across runs.
-The Plans variant explains the actual generated query with its selector parameters
-after timing. It does not substitute an unfiltered SQL statement. Run serially
+The Plans variant uses `EXPLAIN (ANALYZE, BUFFERS, SETTINGS, TIMING OFF) EXECUTE`
+on the actual named prepared statement on that connection after timing.
+This avoids accidentally profiling a newly prepared custom plan while the measured
+calls used a cached generic plan. Selector arguments are safely interpolated by
+pgx's simple protocol mode for the test-only `EXECUTE`; no unfiltered SQL is
+substituted. Run serially
 on disposable PostgreSQL; reported server settings and data sizes are part of
 the evidence. The older `BenchmarkTenantSummary` is a simpler 20-CVE,
 omitted-selector baseline, not a proxy for an API request with a full selector.

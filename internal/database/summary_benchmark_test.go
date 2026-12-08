@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nais/v0s/internal/database"
 )
 
@@ -18,8 +19,8 @@ func BenchmarkTenantSummarySelectorPlans(b *testing.B) {
 }
 
 func benchmarkTenantSummarySelectors(b *testing.B, explain bool) {
-	db, filter, trace := newVulnerabilitiesBenchmarkWithIDs(b, 40, 13000)
-	if _, err := db.Pool().Exec(b.Context(), `
+	seed, filter, _ := newVulnerabilitiesBenchmarkWithIDs(b, 40, 13000)
+	if _, err := seed.Pool().Exec(b.Context(), `
 		INSERT INTO kev (cve, date_added, known_ransomware_campaign)
 		VALUES ('CVE-00001', '2026-01-02', false),
 			('CVE-00123', '2026-01-02', false),
@@ -28,48 +29,106 @@ func benchmarkTenantSummarySelectors(b *testing.B, explain bool) {
 	`); err != nil {
 		b.Fatal(err)
 	}
-	for _, scenario := range []struct {
-		name      string
-		selection *database.WorkloadSelector
-		workloads []database.WorkloadRef
-	}{
-		{"omitted", nil, filter.Selector.Workloads},
-		{"explicit_all", filter.Selector, filter.Selector.Workloads},
-		{"explicit_subset", &database.WorkloadSelector{Workloads: filter.Selector.Workloads[:500]}, filter.Selector.Workloads[:500]},
-	} {
-		b.Run(scenario.name, func(b *testing.B) {
-			want := expectedTenantSummary(b, scenario.workloads)
-			selection := database.WorkloadFilter{Selector: scenario.selection}
-			trace.queries = nil
-			acquireBefore := db.Pool().Stat().AcquireDuration()
-			for b.Loop() {
-				got, err := db.GetSummary(b.Context(), selection, database.FindingFilter{})
-				if err != nil || got != want {
-					b.Fatalf("summary = %+v, %v; want %+v", got, err, want)
-				}
+	for _, mode := range []string{"auto", "force_custom_plan", "force_generic_plan"} {
+		b.Run(mode, func(b *testing.B) {
+			for _, scenario := range []struct {
+				name      string
+				selection *database.WorkloadSelector
+				workloads []database.WorkloadRef
+			}{
+				{"omitted", nil, filter.Selector.Workloads},
+				{"empty", &database.WorkloadSelector{}, nil},
+				{"explicit_all", filter.Selector, filter.Selector.Workloads},
+				{"explicit_subset", &database.WorkloadSelector{Workloads: filter.Selector.Workloads[:500]}, filter.Selector.Workloads[:500]},
+			} {
+				b.Run(scenario.name, func(b *testing.B) {
+					trace := &vulnerabilityTrace{}
+					cfg := seed.Pool().Config()
+					cfg.MaxConns = 1
+					cfg.ConnConfig.RuntimeParams["plan_cache_mode"] = mode
+					cfg.ConnConfig.Tracer = trace
+					pool, err := pgxpool.NewWithConfig(b.Context(), cfg)
+					if err != nil {
+						b.Fatal(err)
+					}
+					b.Cleanup(pool.Close)
+					db := database.WithPool(pool)
+					want := expectedTenantSummary(b, scenario.workloads)
+					selection := database.WorkloadFilter{Selector: scenario.selection}
+					for range 6 {
+						if got, err := db.GetSummary(b.Context(), selection, database.FindingFilter{}); err != nil || got != want {
+							b.Fatalf("warm-up summary = %+v, %v; want %+v", got, err, want)
+						}
+					}
+					query := trace.queries[len(trace.queries)-1]
+					const preparedStats = `SELECT name, generic_plans, custom_plans, pg_backend_pid()
+				FROM pg_prepared_statements WHERE statement = $1`
+					var statementName string
+					var genericBefore, customBefore int64
+					var pidBefore uint32
+					if err := pool.QueryRow(b.Context(), preparedStats, query.sql).Scan(
+						&statementName, &genericBefore, &customBefore, &pidBefore,
+					); err != nil {
+						b.Fatal(err)
+					}
+					trace.queries = nil
+					acquireBefore := db.Pool().Stat().AcquireDuration()
+					for b.Loop() {
+						got, err := db.GetSummary(b.Context(), selection, database.FindingFilter{})
+						if err != nil || got != want {
+							b.Fatalf("summary = %+v, %v; want %+v", got, err, want)
+						}
+					}
+					b.ReportMetric(float64((db.Pool().Stat().AcquireDuration()-acquireBefore).Nanoseconds())/float64(b.N), "acquire-ns/op")
+					var nameAfter string
+					var genericAfter, customAfter int64
+					var pidAfter uint32
+					if err := pool.QueryRow(b.Context(), preparedStats, query.sql).Scan(
+						&nameAfter, &genericAfter, &customAfter, &pidAfter,
+					); err != nil {
+						b.Fatal(err)
+					}
+					generic, custom := genericAfter-genericBefore, customAfter-customBefore
+					if nameAfter != statementName || pidAfter != pidBefore || generic+custom != int64(b.N) {
+						b.Fatalf("prepared statement changed or execution counts differ: name %q/%q, pid %d/%d, generic %d + custom %d; want %d",
+							statementName, nameAfter, pidBefore, pidAfter, generic, custom, b.N)
+					}
+					if len(query.args) > 0 && mode == "force_custom_plan" && generic != 0 || mode == "force_generic_plan" && custom != 0 {
+						b.Fatalf("unexpected plan type for %s: generic %d, custom %d", mode, generic, custom)
+					}
+					b.ReportMetric(float64(generic)/float64(b.N), "generic-plans/op")
+					b.ReportMetric(float64(custom)/float64(b.N), "custom-plans/op")
+					if len(trace.queries) != b.N {
+						b.Fatalf("got %d aggregate queries for %d iterations", len(trace.queries), b.N)
+					}
+					var aggregateNanos int64
+					for _, query := range trace.queries {
+						aggregateNanos += query.duration.Nanoseconds()
+					}
+					b.ReportMetric(float64(aggregateNanos)/float64(b.N), "aggregate-ns/op")
+					if !explain {
+						return
+					}
+					explainSQL := "EXPLAIN (ANALYZE, BUFFERS, SETTINGS, TIMING OFF) EXECUTE " + pgx.Identifier{statementName}.Sanitize()
+					if len(query.args) > 0 {
+						parameters := make([]string, len(query.args))
+						for i := range parameters {
+							parameters[i] = fmt.Sprintf("$%d::text[]", i+1)
+						}
+						explainSQL += "(" + strings.Join(parameters, ", ") + ")"
+					}
+					explainArgs := append([]any{pgx.QueryExecModeSimpleProtocol}, query.args...)
+					rows, err := pool.Query(b.Context(), explainSQL, explainArgs...)
+					if err != nil {
+						b.Fatal(err)
+					}
+					plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+					if err != nil {
+						b.Fatal(err)
+					}
+					b.Logf("actual prepared aggregate plan (%s):\n%s", mode, strings.Join(plan, "\n"))
+				})
 			}
-			b.ReportMetric(float64((db.Pool().Stat().AcquireDuration()-acquireBefore).Nanoseconds())/float64(b.N), "acquire-ns/op")
-			if len(trace.queries) != b.N {
-				b.Fatalf("got %d aggregate queries for %d iterations", len(trace.queries), b.N)
-			}
-			var aggregateNanos int64
-			for _, query := range trace.queries {
-				aggregateNanos += query.duration.Nanoseconds()
-			}
-			b.ReportMetric(float64(aggregateNanos)/float64(b.N), "aggregate-ns/op")
-			if !explain {
-				return
-			}
-			query := trace.queries[0]
-			rows, err := db.Pool().Query(b.Context(), "EXPLAIN (ANALYZE, BUFFERS, SETTINGS) "+query.sql, query.args...)
-			if err != nil {
-				b.Fatal(err)
-			}
-			plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
-			if err != nil {
-				b.Fatal(err)
-			}
-			b.Logf("actual aggregate plan:\n%s", strings.Join(plan, "\n"))
 		})
 	}
 }
