@@ -307,6 +307,38 @@ func TestSummarySelection(t *testing.T) {
 	}
 }
 
+func TestSummarySelectedSharedImageIdentities(t *testing.T) {
+	db := newWorkloadOverviewFixture(t)
+	for _, tt := range []struct {
+		name       string
+		suppressed database.SuppressedFilter
+		findings   int64
+		affected   int64
+	}{
+		{"exclude", database.SuppressedExclude, 5, 3},
+		{"include", database.SuppressedInclude, 6, 3},
+		{"only", database.SuppressedOnly, 1, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := db.GetSummary(t.Context(),
+				database.WorkloadFilter{Selector: selectedWorkloads()},
+				database.FindingFilter{VulnerabilityIDs: []string{"D"}, Suppressed: tt.suppressed},
+			)
+			want := database.Summary{
+				FindingCount: tt.findings, UniqueVulnerabilityCount: 1, AffectedWorkloadCount: tt.affected,
+				SeverityCounts:              database.VulnerabilitySeverityCounts{High: 1},
+				UniqueKEVVulnerabilityCount: 1, KEVAffectedWorkloadCount: tt.affected,
+				Coverage: database.WorkloadCoverage{
+					TotalWorkloadCount: 5, ScannedCount: 4, UnresolvedImageCount: 1,
+				},
+			}
+			if err != nil || got != want {
+				t.Fatalf("selected identities and workload-local suppression: got %+v, %v; want %+v", got, err, want)
+			}
+		})
+	}
+}
+
 func TestSummaryCoverageStatusSemantics(t *testing.T) {
 	db := newWorkloadOverviewFixture(t)
 	exec(t, db, `

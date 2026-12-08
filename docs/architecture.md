@@ -253,10 +253,24 @@ fields in its separate `FindingFilter`, sharing that validation with the
 workload overview. SQL aggregates matching workload/package occurrences by
 canonical ID globally, rather than summing per-workload unique counts. Highest
 known matching severity is chosen with the existing semantic rank expression
-after filtering. A second aggregate groups those matching occurrences by scope
-and full workload identity, using `bool_or(kev)` to record whether any matching
-finding is in KEV. Counting those groups gives affected workloads and the KEV
-subset without sorting all occurrences for composite `COUNT(DISTINCT ...)`.
+after filtering. A second aggregate groups matching occurrences by workload,
+using `bool_or(kev)` to record whether any matching finding is in KEV. Counting
+those groups gives affected workloads and the KEV subset without composite
+`COUNT(DISTINCT ...)`.
+
+For `GetSummary` with a nonempty explicit selector, workload selection is applied
+once in a shared selected-workloads CTE. Each selected `(environment, team, name)`
+gets a query-local numeric identity through `row_number() OVER ()`, before
+findings are joined or filtered. Relevant suppressions are materialized once,
+matching the full workload identity and image repository. Findings then match
+those suppressions by numeric identity, package key and vulnerability, and the
+workload aggregate groups by numeric identity. This keeps three workload identity
+text fields out of each matching occurrence and avoids repeated full-identity
+suppression lookups. The numeric identity is not stored or exposed and has no
+stability across requests; workloads sharing an image remain distinct.
+Omitted/empty selectors and team batches retain their direct workload joins and
+full-identity grouping: the compact path was not a consistent improvement for
+those query shapes.
 
 Coverage is computed independently from all selected workloads left-joined to
 images. Its SQL CASE follows `Image.Status()` precedence, with a separate category

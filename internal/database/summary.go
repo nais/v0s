@@ -77,22 +77,48 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 	}
 	var args sqlArgs
 	selected := and(selection.conditions(&args))
-	filter.Teams, filter.Environment, filter.Workload = selection.Teams, selection.Environment, selection.Workload
-	filter.Selector = selection.Selector
-	where, err := filter.conditions(&args)
+	compact := teams == nil && selection.Selector != nil && len(selection.Selector.Workloads) > 0
+	var where []string
+	if !compact {
+		where = selection.conditions(&args)
+	}
+	findingWhere, err := filter.findingConditions(&args)
 	if err != nil {
 		observation.record("prepare", start, err)
 		return nil, err
 	}
+	where = append(where, findingWhere...)
 	group := "''::text"
 	requested := "SELECT ''::text AS scope, 1::bigint AS position"
 	if teams != nil {
 		group = "w.team"
 		requested = "SELECT scope, position FROM unnest(" + args.add(teams) + "::text[]) WITH ORDINALITY AS t(scope, position)"
 	}
+	selectedColumns := group + " AS scope, "
+	matchingColumns := group + " AS scope, w.environment, w.team, w.name, "
+	workloadColumns := "scope, environment, team, name"
+	matchingFrom := findingsFrom
+	suppressionCTE := ""
+	if compact {
+		selectedColumns += "row_number() OVER () AS workload_id, w.environment, w.team, w.name, w.image_id, "
+		matchingColumns = "w.scope, w.workload_id, "
+		workloadColumns = "scope, workload_id"
+		suppressionCTE = `, selected_suppressions AS MATERIALIZED (
+			SELECT w.workload_id, s.team, s.package_key, s.vulnerability_id
+			FROM selected w
+			JOIN images i ON i.id = w.image_id
+			JOIN suppressions s ON s.team = w.team AND s.environment = w.environment
+				AND s.workload = w.name AND s.image_name = i.name
+		)`
+		matchingFrom = `selected w
+			JOIN images i ON i.id = w.image_id
+			JOIN findings f ON f.image_id = w.image_id
+			LEFT JOIN selected_suppressions s ON s.workload_id = w.workload_id
+				AND s.package_key = f.package_key AND s.vulnerability_id = f.vulnerability_id`
+	}
 	rank := severityRank("f.severity")
 	query := `WITH selected AS (
-		SELECT ` + group + ` AS scope, CASE
+		SELECT ` + selectedColumns + `CASE
 			WHEN i.id IS NULL THEN 'unresolved'
 			WHEN i.sbom_state = 'missing' THEN 'no_sbom'
 			WHEN i.sbom_state = 'failed' THEN 'failed'
@@ -102,10 +128,10 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 			ELSE 'pending' END AS status
 		FROM workloads w LEFT JOIN images i ON i.id = w.image_id
 		WHERE ` + selected + `
-	), matching AS (
-		SELECT ` + group + ` AS scope, w.environment, w.team, w.name, f.vulnerability_id,
+	)` + suppressionCTE + `, matching AS (
+		SELECT ` + matchingColumns + `f.vulnerability_id,
 			` + rank + ` AS severity_rank, k.cve IS NOT NULL AS kev
-		FROM ` + findingsFrom + ` LEFT JOIN kev k ON k.cve = f.vulnerability_id
+		FROM ` + matchingFrom + ` LEFT JOIN kev k ON k.cve = f.vulnerability_id
 		WHERE ` + and(where) + `
 	), per_vulnerability AS (
 		SELECT scope, vulnerability_id, count(*) AS findings, max(severity_rank) AS severity_rank,
@@ -121,8 +147,8 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 			count(*) FILTER (WHERE severity_rank = 0) AS unknown
 		FROM per_vulnerability GROUP BY scope
 	), per_workload AS (
-		SELECT scope, environment, team, name, bool_or(kev) AS kev
-		FROM matching GROUP BY scope, environment, team, name
+		SELECT ` + workloadColumns + `, bool_or(kev) AS kev
+		FROM matching GROUP BY ` + workloadColumns + `
 	), workload_totals AS (
 		SELECT scope, count(*) AS affected_count,
 			count(*) FILTER (WHERE kev) AS kev_affected_count
