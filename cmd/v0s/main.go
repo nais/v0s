@@ -157,6 +157,7 @@ func run(ctx context.Context, log *slog.Logger, args []string) error {
 	}
 	reg := prometheus.NewRegistry()
 	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	db.RegisterSummaryMetrics(reg)
 
 	srv := newGRPCServer(db, reg, log)
 	probes := &http.Server{Addr: cfg.probeAddr, Handler: newProbeHandler(db, reg, log), ReadHeaderTimeout: 5 * time.Second}

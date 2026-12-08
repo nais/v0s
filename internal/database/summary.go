@@ -2,8 +2,11 @@ package database
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -60,12 +63,16 @@ func (db *DB) BatchGetTeamSummaries(ctx context.Context, teams []string, environ
 }
 
 func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter FindingFilter, teams []string) ([]TeamSummary, error) {
+	observation := db.summaryObservation(selection, teams)
+	start := time.Now()
 	selection, err := selection.normalized()
 	if err != nil {
+		observation.record("prepare", start, err)
 		return nil, err
 	}
 	filter, err = normalizeUnscopedFindingFilter(filter)
 	if err != nil {
+		observation.record("prepare", start, err)
 		return nil, err
 	}
 	var args sqlArgs
@@ -74,6 +81,7 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 	filter.Selector = selection.Selector
 	where, err := filter.conditions(&args)
 	if err != nil {
+		observation.record("prepare", start, err)
 		return nil, err
 	}
 	group := "''::text"
@@ -139,16 +147,41 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 	LEFT JOIN workload_totals USING (scope)
 	LEFT JOIN coverage USING (scope)
 	ORDER BY position`
-	tx, err := db.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	observation.record("prepare", start, nil)
+	start = time.Now()
+	conn, err := db.pool.Acquire(ctx)
+	observation.record("pool_acquire", start, err)
+	if err != nil {
+		return nil, fmt.Errorf("acquiring summary connection: %w", err)
+	}
+	defer conn.Release()
+	start = time.Now()
+	tx, err := conn.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	observation.record("begin", start, err)
 	if err != nil {
 		return nil, fmt.Errorf("beginning transaction: %w", err)
 	}
-	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	if err := requireKEVCatalog(ctx, tx); err != nil {
+	defer func() {
+		start := time.Now()
+		err := tx.Rollback(context.WithoutCancel(ctx))
+		if errors.Is(err, pgx.ErrTxClosed) {
+			err = nil
+		}
+		observation.record("rollback", start, err)
+		if err != nil {
+			slog.ErrorContext(ctx, "rolling back summary transaction", "err", err)
+		}
+	}()
+	start = time.Now()
+	err = requireKEVCatalog(ctx, tx)
+	observation.record("kev_check", start, err)
+	if err != nil {
 		return nil, err
 	}
+	start = time.Now()
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
+		observation.record("aggregate", start, err)
 		return nil, fmt.Errorf("reading summaries: %w", err)
 	}
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (TeamSummary, error) {
@@ -163,6 +196,7 @@ func (db *DB) summaries(ctx context.Context, selection WorkloadFilter, filter Fi
 		)
 		return item, err
 	})
+	observation.record("aggregate", start, err)
 	if err != nil {
 		return nil, fmt.Errorf("reading summaries: %w", err)
 	}
