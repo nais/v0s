@@ -229,6 +229,35 @@ inventory sync, scanning or enrichment is working.
   read one replica, such as the one with the latest timestamp, rather than
   combining them with `sum` or `max`.
 - `v0s_grpc_request_duration_seconds{method,code}` and Go/process metrics.
+- `v0s_summary_phase_duration_seconds{operation,selector,phase,result}`: attempted
+  database summary phases. `operation` is `get` or `batch`, `selector` is
+  `omitted`, `empty` or `explicit`, and `result` is `ok` or `error` for that phase,
+  not the whole request. No workload identities, SQL arguments or request IDs are
+  labels. Registration happens once before starting the server and worker loops.
+  Series appear only after a phase is attempted:
+  - `prepare`: database-side selection/filter normalization and SQL construction,
+    not protobuf decoding or RPC-handler validation.
+  - `pool_acquire`: acquiring a shared-pool connection, including any connection
+    creation/health checks; this is not pure queue wait.
+  - `begin`: beginning the read-only repeatable-read transaction.
+  - `kev_check`: executing and consuming the KEV availability query.
+  - `aggregate`: executing the aggregate and consuming/scanning all result rows.
+    This includes driver and database transport time, not just server execution.
+  - `rollback`: transaction cleanup before returning the connection to the pool.
+    Unexpected cleanup errors are logged and recorded, without replacing the
+    original request result.
+
+The RPC histogram wraps the unary handler, including database cleanup and
+response construction, but excludes request decoding before interception and
+response serialization/delivery afterwards. It does not distinguish selector
+types, callers or individual requests. Summary phases do not measure other
+database operations or background workers. Requests rejected before the database
+summary method can appear in the RPC histogram without any phase observations;
+invalid batch arguments are also rejected before phase timing.
+An earlier phase failure skips later work except applicable cleanup. Do not add
+phase means from different request cohorts, or treat a missing phase as zero.
+Both histograms use default Prometheus buckets; around one second their p95s are
+coarse estimates. Use sum/count deltas for windowed means.
 
 Use loop logs as well as metrics to investigate stalled inventory, growing scan
 backlogs, old DBs, failed fetches and enrichment failures. The API exposes

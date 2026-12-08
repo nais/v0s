@@ -40,13 +40,18 @@ func (tr *vulnerabilityTrace) TraceQueryStart(ctx context.Context, _ *pgx.Conn, 
 
 func (tr *vulnerabilityTrace) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryEndData) {
 	start := ctx.Value(vulnerabilityTraceKey{}).(vulnerabilityQueryStart)
-	if strings.HasPrefix(start.query.sql, "WITH grouped AS") || strings.HasPrefix(start.query.sql, "WITH selected_images AS") {
+	if strings.HasPrefix(start.query.sql, "WITH grouped AS") || strings.HasPrefix(start.query.sql, "WITH selected_images AS") ||
+		strings.HasPrefix(start.query.sql, "WITH selected AS (") {
 		start.query.duration = time.Since(start.at)
 		tr.queries = append(tr.queries, start.query)
 	}
 }
 
 func newVulnerabilitiesBenchmark(b *testing.B, perImage int) (*database.DB, database.FindingFilter, *vulnerabilityTrace) {
+	return newVulnerabilitiesBenchmarkWithIDs(b, perImage, 2000)
+}
+
+func newVulnerabilitiesBenchmarkWithIDs(b *testing.B, perImage, vulnerabilityCount int) (*database.DB, database.FindingFilter, *vulnerabilityTrace) {
 	b.Helper()
 	seed, url := databasetest.NewWithURL(b)
 	ctx := context.Background()
@@ -57,22 +62,26 @@ func newVulnerabilitiesBenchmark(b *testing.B, perImage int) (*database.DB, data
 		SELECT 'prod', 'team-' || lpad(((n-1)/50)::text, 3, '0'),
 			'app-' || lpad(n::text, 5, '0'), 'registry/app:' || n, (n-1)%3200+1
 		FROM generate_series(1, 5000) n;
+	`); err != nil {
+		b.Fatal(err)
+	}
+	if _, err := seed.Pool().Exec(ctx, `
 		INSERT INTO vulnerabilities (id, title, db_version)
 		SELECT 'CVE-' || lpad(n::text, 5, '0'), 'Synthetic vulnerability ' || n, now()
-		FROM generate_series(1, 2000) n;
-	`); err != nil {
+		FROM generate_series(1, $1::int) n;
+	`, vulnerabilityCount); err != nil {
 		b.Fatal(err)
 	}
 	if _, err := seed.Pool().Exec(ctx, `
 		INSERT INTO findings (image_id, vulnerability_id, purl, package_key,
 			installed_version, fixed_version, status, severity)
-		SELECT i.id, 'CVE-' || lpad(((i.id * 37 + n) % 2000 + 1)::text, 5, '0'),
+		SELECT i.id, 'CVE-' || lpad(((i.id * 37 + n) % $2::int + 1)::text, 5, '0'),
 			'pkg:npm/package-' || n || '@1', 'pkg:npm/package-' || n, '1',
 			CASE WHEN n % 3 = 0 THEN '' ELSE '2' END, 'fixed',
 			(ARRAY['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])[
 				CASE WHEN n % 7 = 0 THEN 1 ELSE (i.id * 37 + n) % 5 + 1 END]
 		FROM images i CROSS JOIN generate_series(1, $1::int) n
-	`, perImage); err != nil {
+	`, perImage, vulnerabilityCount); err != nil {
 		b.Fatal(err)
 	}
 	if _, err := seed.Pool().Exec(ctx, `
@@ -122,8 +131,8 @@ func newVulnerabilitiesBenchmark(b *testing.B, perImage int) (*database.DB, data
 		current_setting('shared_buffers')`).Scan(&version, &workMem, &sharedBuffers); err != nil {
 		b.Fatal(err)
 	}
-	b.Logf("%s; work_mem=%s shared_buffers=%s; 5000 workloads, 3200 images, 2000 CVEs, %d findings, %d occurrences, 500 suppressions",
-		version, workMem, sharedBuffers, 3200*perImage, 5000*perImage)
+	b.Logf("%s; work_mem=%s shared_buffers=%s; 5000 workloads, 3200 images, %d CVEs, %d findings, %d occurrences, 500 suppressions",
+		version, workMem, sharedBuffers, vulnerabilityCount, 3200*perImage, 5000*perImage)
 	return db, database.FindingFilter{
 		Suppressed: database.SuppressedInclude,
 		Selector:   &database.WorkloadSelector{Workloads: workloads},

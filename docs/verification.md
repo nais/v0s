@@ -135,6 +135,121 @@ aggregation instead of sorting every matching finding for `count(DISTINCT ...)`.
 EXCLUDE and ONLY still use the occurrence query for the total, page and probe
 because suppression can differ between workloads sharing an image.
 
+For `GetSummary`, compare omitted, explicit-all and explicit-subset selectors:
+
+```sh
+mise exec -- go test ./internal/database -run '^$' \
+  -bench '^BenchmarkTenantSummarySelectors$' -benchtime=10x -count=3 -v
+
+mise exec -- go test ./internal/database -run '^$' \
+  -bench '^BenchmarkTenantSummarySelectorPlans$' -benchtime=1x -count=1 -v
+```
+
+These reuse the CVE-list fixture at 40 findings per image with 13,000 canonical
+IDs, 500 suppressions and three KEV entries. The subset is 500 of the 5,000
+workloads. Counts, highest severities, KEV and coverage are checked against an
+independent in-memory calculation from the synthetic fixture rules; omitted and
+explicit-all cover the same workloads. Selectors are constructed before timing,
+but their production normalization and SQL construction remain inside it.
+Reports include pool-acquisition statistics and client-observed aggregate time
+through row consumption. Test-only query tracing adds overhead, especially when
+copying selector argument references; compare the same harness across runs.
+The Plans variant explains the actual generated query with its selector parameters
+after timing. It does not substitute an unfiltered SQL statement. Run serially
+on disposable PostgreSQL; reported server settings and data sizes are part of
+the evidence. The older `BenchmarkTenantSummary` is a simpler 20-CVE,
+omitted-selector baseline, not a proxy for an API request with a full selector.
+
+### Aligned summary latency measurements
+
+Use the tenant's Grafana datasource and a fixed measurement window, rather than
+pod-lifetime cumulative averages. The following v0s selectors match the checked-in
+dashboard. Verify the deployed labels and versions first.
+
+Mean completed `GetSummary` handler time by pod/status, in seconds:
+
+```promql
+sum by (pod, code) (
+  increase(v0s_grpc_request_duration_seconds_sum{namespace="nais-system",k8s_cluster_name="management",job="nais-system/v0s",method="/v0s.v1.VulnerabilityService/GetSummary"}[10m])
+)
+/
+sum by (pod, code) (
+  increase(v0s_grpc_request_duration_seconds_count{namespace="nais-system",k8s_cluster_name="management",job="nais-system/v0s",method="/v0s.v1.VulnerabilityService/GetSummary"}[10m])
+)
+```
+
+Mean attempted database phase times for explicit-selector `GetSummary` calls:
+
+```promql
+sum by (pod, phase, result) (
+  increase(v0s_summary_phase_duration_seconds_sum{namespace="nais-system",k8s_cluster_name="management",job="nais-system/v0s",operation="get",selector="explicit"}[10m])
+)
+/
+sum by (pod, phase, result) (
+  increase(v0s_summary_phase_duration_seconds_count{namespace="nais-system",k8s_cluster_name="management",job="nais-system/v0s",operation="get",selector="explicit"}[10m])
+)
+```
+
+On Nais API versions exporting `gql_v0s_phase_duration_seconds`, compare the same
+window's summary-only phase means:
+
+```promql
+sum by (pod, phase) (
+  increase(gql_v0s_phase_duration_seconds_sum{namespace="nais-system",summary_only="true"}[10m])
+)
+/
+sum by (pod, phase) (
+  increase(gql_v0s_phase_duration_seconds_count{namespace="nais-system",summary_only="true"}[10m])
+)
+```
+
+`summary` includes the API's request preparation, RPC and local validation/coverage
+conversion. `reconciliation` is inside `connection_setup`, not additional to it.
+The API metric also includes `workload_selection`. These are not end-to-end HTTP
+measurements, nor pure v0s processing times.
+
+For each query above, run its denominator separately to see observation counts.
+Also check all relevant RPCs/statuses, including image reconciliation:
+
+```promql
+sum by (pod, method, code) (
+  increase(v0s_grpc_request_duration_seconds_count{namespace="nais-system",k8s_cluster_name="management",job="nais-system/v0s",method=~"/v0s.v1.VulnerabilityService/(GetSummary|ListWorkloads|BatchGetTeamSummaries)"}[10m])
+)
+```
+
+After an agreed rollout, record an idle baseline and run 12 serial
+`TenantV0sOverview` requests through the user's existing authenticated GraphiQL
+flow. Do not copy tokens to shell commands or logs. Record start/end timestamps
+and browser TTFB, and use the same wall-clock window for all metrics. The
+PodMonitor scrapes once a minute, so include scrapes before/after the experiment.
+Inspect all replicas and counter resets; API and v0s pod identities are not
+one-to-one. `increase()` extrapolates samples and can return fractional counts.
+Where access permits, raw before/after per-pod counter snapshots give exact
+deltas if no resets occurred.
+
+Method/selector labels separate unrelated operations, not individual callers.
+Other users' summary calls can enter both cohorts. Only attribute window deltas
+to the experiment when the counts match and the baseline is quiet; otherwise
+report mixed traffic. Operation names are not labels in the phase/RPC metrics.
+Do not subtract unmatched averages or p95s and call the difference network time.
+Use process/scan/sync metrics to contextualize concurrent load, not to infer SQL
+or pool time.
+
+The aggregate phase is client-observed. For server-only SQL evidence, first
+check read-only whether `pg_stat_statements` is installed and accessible, for
+example with `SELECT to_regclass('pg_stat_statements')`. If available, identify
+the exact selector-summary statement and its query ID, database and user.
+Take before/after `calls`, `total_exec_time` and, when tracking is enabled,
+`total_plan_time` over the same window. Times are milliseconds; execution-time
+delta divided by call delta is the SQL mean for that cohort. Account for
+resets/evictions and other matching traffic. Do not install/reset extensions,
+enable global logging or change database configuration for this experiment.
+If unavailable, report server-only time as unknown. A separately agreed
+read-only EXPLAIN of the actual selector query is another execution and plan
+diagnostic, not timing of the original request.
+
+### Team summary sorting
+
 For team security sorting, compare a batch with individual `GetSummary` calls:
 
 ```sh

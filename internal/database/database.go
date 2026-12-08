@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 //go:embed migrations/*.sql
@@ -21,7 +22,8 @@ const migrationLock = 0x7630_7330 // "v0s0"
 
 // DB is the v0s store.
 type DB struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	summaryDuration *prometheus.HistogramVec
 }
 
 // Open connects to Postgres and checks that Migrate has prepared the expected schema.

@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	reflectionpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
 
+	v0sv1 "github.com/nais/v0s/api/v0s/v1"
 	"github.com/nais/v0s/internal/database/databasetest"
 	"github.com/nais/v0s/internal/reconcile"
 	"github.com/nais/v0s/internal/v0s"
@@ -110,6 +111,43 @@ func TestReflectionListsServices(t *testing.T) {
 	for _, want := range []string{"v0s.v1.VulnerabilityService", "v0s.v1.SuppressionService"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("services = %q, want %s among them", got, want)
+		}
+	}
+}
+
+func TestSummaryMetricsThroughRPC(t *testing.T) {
+	db := databasetest.New(t)
+	if err := db.ReplaceKEV(t.Context(), []v0s.KEV{{CVE: "CVE-1", DateAdded: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	reg := prometheus.NewRegistry()
+	db.RegisterSummaryMetrics(reg)
+	log := slog.New(slog.DiscardHandler)
+	srv := newGRPCServer(db, reg, log)
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(lis) }()
+	defer srv.Stop()
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := v0sv1.NewVulnerabilityServiceClient(conn).GetSummary(t.Context(), &v0sv1.GetSummaryRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	recorder := httptest.NewRecorder()
+	newProbeHandler(db, reg, log).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	body := recorder.Body.String()
+	for _, metric := range []string{
+		`v0s_grpc_request_duration_seconds_count{code="OK",method="/v0s.v1.VulnerabilityService/GetSummary"} 1`,
+		`v0s_summary_phase_duration_seconds_count{operation="get",phase="aggregate",result="ok",selector="omitted"} 1`,
+		`v0s_summary_phase_duration_seconds_count{operation="get",phase="rollback",result="ok",selector="omitted"} 1`,
+	} {
+		if !strings.Contains(body, metric) {
+			t.Errorf("missing metric %s in /metrics:\n%s", metric, body)
 		}
 	}
 }
