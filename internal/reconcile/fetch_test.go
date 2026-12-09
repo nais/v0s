@@ -75,8 +75,8 @@ func TestFetchTimeoutAllowsLaterBatches(t *testing.T) {
 	if state != string(v0s.SBOMFailed) || reason != string(v0s.ImageFailureSBOMFetchTimeout) || message != "timed out after 1s" {
 		t.Errorf("timed-out image: state=%s, reason=%s, error=%q; want a failed fetch timeout", state, reason, message)
 	}
-	if retryAt.Before(start.Add(retryFailed)) || retryAt.After(end.Add(retryFailed)) {
-		t.Errorf("retry at %s, want 30 minutes after failure", retryAt)
+	if retryAt.Before(start.Add(retryTimeoutMin)) || retryAt.After(end.Add(retryTimeoutMax)) {
+		t.Errorf("retry at %s, want 3–5 minutes after failure", retryAt)
 	}
 	var fetched int
 	if err := conn.QueryRow(ctx, `SELECT count(*) FROM images WHERE sbom_state = 'fetched'`).Scan(&fetched); err != nil {
@@ -216,6 +216,65 @@ func TestFetchFailureRetryPolicy(t *testing.T) {
 			}
 			if len(due) != 0 {
 				t.Fatalf("images due immediately after failure: %v", due)
+			}
+		})
+	}
+}
+
+func TestConsecutiveFetchTimeoutWaitsLonger(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		previous v0s.ImageFailureReason
+		min, max time.Duration
+	}{
+		{"first timeout", v0s.ImageFailureSBOMFetchFailed, retryTimeoutMin, retryTimeoutMax},
+		{"second timeout in a row", v0s.ImageFailureSBOMFetchTimeout, retryFailed, retryFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, url := databasetest.NewWithURL(t)
+			ctx := t.Context()
+			if err := db.SyncWorkloadImages(ctx, "dev", []v0s.WorkloadImage{{
+				Environment: "dev", Team: "team", Workload: "app", ImageName: "registry/app", Digest: "sha256:a",
+			}}); err != nil {
+				t.Fatal(err)
+			}
+			due, err := db.DueSBOMFetches(ctx, 1)
+			if err != nil || len(due) != 1 {
+				t.Fatalf("due image: %v, %v", due, err)
+			}
+			if err := db.RecordSBOMFailure(ctx, due[0].ID, v0s.SBOMFailed, tc.previous, "earlier", time.Now().Add(-time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			if due, err = db.DueSBOMFetches(ctx, 1); err != nil || len(due) != 1 {
+				t.Fatalf("due image after failure: %v, %v", due, err)
+			}
+			r := &Reconciler{
+				DB: db, Log: discard, Metrics: NewMetrics(prometheus.NewRegistry(), db, fakeScanner{}),
+				Fetcher: fetcherFunc(func(ctx context.Context, _ string) ([]byte, error) {
+					<-ctx.Done()
+					return nil, ctx.Err()
+				}),
+			}
+			start := time.Now()
+			if err := r.fetchOne(ctx, due[0], 10*time.Millisecond); err != nil {
+				t.Fatal(err)
+			}
+			end := time.Now()
+			conn, err := pgx.Connect(ctx, url)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close(ctx)
+			var reason string
+			var retryAt time.Time
+			if err := conn.QueryRow(ctx, `SELECT failure_reason, sbom_next_attempt_at FROM images`).Scan(&reason, &retryAt); err != nil {
+				t.Fatal(err)
+			}
+			if reason != string(v0s.ImageFailureSBOMFetchTimeout) {
+				t.Errorf("failure reason = %q, want %q", reason, v0s.ImageFailureSBOMFetchTimeout)
+			}
+			if retryAt.Before(start.Add(tc.min)) || retryAt.After(end.Add(tc.max)) {
+				t.Errorf("retry %s after the failure, want between %s and %s", retryAt.Sub(start), tc.min, tc.max)
 			}
 		})
 	}

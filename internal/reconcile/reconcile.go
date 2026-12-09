@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -35,6 +36,9 @@ const (
 	fetchTimeout    = 2 * time.Minute
 	retryMissing    = 30 * time.Minute
 	retryFailed     = 30 * time.Minute
+	// A first timeout in a row retries sooner, at random so timed-out images spread out.
+	retryTimeoutMin = 3 * time.Minute
+	retryTimeoutMax = 5 * time.Minute
 	retryLoop       = 5 * time.Minute
 
 	// Verification details can name the signer's email address, so they are only logged.
@@ -187,11 +191,15 @@ func (r *Reconciler) fetchOne(ctx context.Context, img v0s.Image, timeout time.D
 	case timedOut:
 		r.Metrics.fetches.WithLabelValues("error").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Warn("fetching SBOM timed out")
+		delay := retryFailed
+		if img.FailureReason != v0s.ImageFailureSBOMFetchTimeout {
+			delay = retryTimeoutMin + rand.N(retryTimeoutMax-retryTimeoutMin)
+		}
 		msg := fmt.Sprintf("timed out after %s", timeout)
 		if !errors.Is(err, attest.ErrNotFound) {
 			msg += ": " + err.Error()
 		}
-		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchTimeout, msg, time.Now().Add(retryFailed))
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchTimeout, msg, time.Now().Add(delay))
 	case errors.Is(err, attest.ErrNotFound):
 		r.Metrics.fetches.WithLabelValues("not_found").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Info("no trusted SBOM attestation")
