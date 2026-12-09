@@ -343,14 +343,14 @@ func imageToProto(img v0s.Image) *v0sv1.Image {
 	return &v0sv1.Image{
 		Name:      img.Name,
 		Digest:    img.Digest,
-		Status:    v0sv1.ImageStatus(v0sv1.ImageStatus_value["IMAGE_STATUS_"+strings.ToUpper(string(img.Status()))]),
+		Status:    enumValue[v0sv1.ImageStatus](v0sv1.ImageStatus_value, "IMAGE_STATUS_", string(img.Status())),
 		Error:     img.Error,
 		ScannedAt: timestamp(img.ScannedAt),
 	}
 }
 
 func severityToProto(s v0s.Severity) v0sv1.Severity {
-	return v0sv1.Severity(v0sv1.Severity_value["SEVERITY_"+string(s)])
+	return enumValue[v0sv1.Severity](v0sv1.Severity_value, "SEVERITY_", string(s))
 }
 
 func severityCountsToProto(c database.VulnerabilitySeverityCounts) *v0sv1.VulnerabilitySeverityCounts {
@@ -365,6 +365,11 @@ func epssToProto(e *v0s.EPSS) *v0sv1.Epss {
 }
 
 // timestamp returns nil for the zero time.
+// enumValue returns the enum value named prefix + upper(v), or zero if there is none.
+func enumValue[E ~int32](values map[string]int32, prefix, v string) E {
+	return E(values[prefix+strings.ToUpper(v)])
+}
+
 func timestamp(t time.Time) *timestamppb.Timestamp {
 	if t.IsZero() {
 		return nil
