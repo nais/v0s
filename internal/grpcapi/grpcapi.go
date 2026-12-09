@@ -120,7 +120,11 @@ func (s *Server) ListWorkloads(ctx context.Context, req *v0sv1.ListWorkloadsRequ
 }
 
 func workloadToProto(w database.Workload) *v0sv1.Workload {
-	pw := &v0sv1.Workload{Environment: w.Environment, Team: w.Team, Name: w.Name, ImageReference: w.ImageReference, ResolveError: w.ResolveError}
+	pw := &v0sv1.Workload{
+		Environment: w.Environment, Team: w.Team, Name: w.Name, ImageReference: w.ImageReference,
+		ResolveError:         w.ResolveError,
+		ResolveFailureReason: enumValue[v0sv1.ResolveFailureReason](v0sv1.ResolveFailureReason_value, "RESOLVE_FAILURE_REASON_", string(w.ResolveFailureReason)),
+	}
 	if w.Image != nil {
 		pw.Image = imageToProto(*w.Image)
 	}
@@ -341,11 +345,13 @@ func findingFilter(f *v0sv1.FindingFilter, selector *v0sv1.WorkloadSelector) (da
 
 func imageToProto(img v0s.Image) *v0sv1.Image {
 	return &v0sv1.Image{
-		Name:      img.Name,
-		Digest:    img.Digest,
-		Status:    enumValue[v0sv1.ImageStatus](v0sv1.ImageStatus_value, "IMAGE_STATUS_", string(img.Status())),
-		Error:     img.Error,
-		ScannedAt: timestamp(img.ScannedAt),
+		Name:          img.Name,
+		Digest:        img.Digest,
+		Status:        enumValue[v0sv1.ImageStatus](v0sv1.ImageStatus_value, "IMAGE_STATUS_", string(img.Status())),
+		Error:         img.Error,
+		FailureReason: enumValue[v0sv1.ImageFailureReason](v0sv1.ImageFailureReason_value, "IMAGE_FAILURE_REASON_", string(img.FailureReason)),
+		NextFetchAt:   timestamp(img.NextFetchAt),
+		ScannedAt:     timestamp(img.ScannedAt),
 	}
 }
 

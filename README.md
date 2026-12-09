@@ -541,7 +541,9 @@ and errors, and adds `findingCounts`:
   if it is missing, rather than returning misleading zero counts.
 
 Zero counts do not prove a successful scan or a complete/clean image: always
-inspect image status, image errors and `resolveError`.
+inspect image status, image errors and `resolveError`. To explain a failure,
+use `failureReason` and `nextFetchAt` on the image and `resolveFailureReason` on
+the workload rather than parsing the error text.
 
 ```sh
 grpcurl -plaintext -d '{
