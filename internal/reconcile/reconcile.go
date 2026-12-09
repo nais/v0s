@@ -186,14 +186,18 @@ func (r *Reconciler) fetchOne(ctx context.Context, img v0s.Image, timeout time.D
 		return nil // the image stays due
 	}
 	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		r.Metrics.fetches.WithLabelValues("error").Inc()
+		r.Log.With("image", img.Ref(), "err", err).Warn("fetching SBOM timed out")
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchTimeout, err.Error(), time.Now().Add(retryFailed))
 	case errors.Is(err, attest.ErrNotFound):
 		r.Metrics.fetches.WithLabelValues("not_found").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Info("no trusted SBOM attestation")
-		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMMissing, missingMessage, time.Now().Add(retryMissing))
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMMissing, v0s.ImageFailureNone, missingMessage, time.Now().Add(retryMissing))
 	case err != nil:
 		r.Metrics.fetches.WithLabelValues("error").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Warn("fetching SBOM")
-		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, err.Error(), time.Now().Add(retryFailed))
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchFailed, err.Error(), time.Now().Add(retryFailed))
 	default:
 		r.Metrics.fetches.WithLabelValues("found").Inc()
 		err = r.DB.StoreSBOM(ctx, img.ID, doc)

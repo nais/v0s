@@ -86,7 +86,7 @@ func TestUnresolvedWorkload(t *testing.T) {
 	resolved := workloadImage("dev", "a", "img-a")
 	unresolved := v0s.WorkloadImage{
 		Environment: "dev", Team: "team", Workload: "b",
-		Reference: "registry/img-b:latest", ResolveError: "tag not found",
+		Reference: "registry/img-b:latest", ResolveError: "tag not found", ResolveFailureReason: v0s.ResolveFailureLookupFailed,
 	}
 	if err := db.SyncWorkloadImages(ctx, "dev", []v0s.WorkloadImage{resolved, unresolved}); err != nil {
 		t.Fatal(err)
@@ -102,8 +102,8 @@ func TestUnresolvedWorkload(t *testing.T) {
 	if a := got[0]; a.Image == nil || a.Image.Name != "img-a" || a.ImageReference != resolved.Reference || a.ResolveError != "" {
 		t.Errorf("resolved workload = %+v, want image img-a and reference %q", a, resolved.Reference)
 	}
-	if b := got[1]; b.Image != nil || b.ImageReference != unresolved.Reference || b.ResolveError != unresolved.ResolveError {
-		t.Errorf("unresolved workload = %+v, want no image, reference %q and error %q", b, unresolved.Reference, unresolved.ResolveError)
+	if b := got[1]; b.Image != nil || b.ImageReference != unresolved.Reference || b.ResolveError != unresolved.ResolveError || b.ResolveFailureReason != unresolved.ResolveFailureReason {
+		t.Errorf("unresolved workload = %+v, want no image, reference %q, error %q and reason %q", b, unresolved.Reference, unresolved.ResolveError, unresolved.ResolveFailureReason)
 	}
 	if images := queryStrings(t, db, `SELECT name FROM images`); !slices.Equal(images, []string{"img-a"}) {
 		t.Errorf("images = %q, want only img-a", images)

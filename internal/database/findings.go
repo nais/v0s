@@ -81,13 +81,13 @@ func (a *sqlArgs) add(v any) string {
 
 // imageScan scans imageColumns. All are NULL when a LEFT JOIN found no image.
 type imageScan struct {
-	id                              pgtype.Int8
-	name, digest, sbomState, errMsg pgtype.Text
-	scannedAt, scannedDBVersion     pgtype.Timestamptz
+	id                                             pgtype.Int8
+	name, digest, sbomState, errMsg, failureReason pgtype.Text
+	scannedAt, scannedDBVersion, nextFetchAt       pgtype.Timestamptz
 }
 
 func (s *imageScan) dest() []any {
-	return []any{&s.id, &s.name, &s.digest, &s.sbomState, &s.errMsg, &s.scannedAt, &s.scannedDBVersion}
+	return []any{&s.id, &s.name, &s.digest, &s.sbomState, &s.errMsg, &s.failureReason, &s.scannedAt, &s.scannedDBVersion, &s.nextFetchAt}
 }
 
 func (s *imageScan) found() bool { return s.id.Valid }
@@ -99,6 +99,8 @@ func (s *imageScan) image() v0s.Image {
 		Digest:           s.digest.String,
 		SBOMState:        v0s.SBOMState(s.sbomState.String),
 		Error:            s.errMsg.String,
+		FailureReason:    v0s.ImageFailureReason(s.failureReason.String),
+		NextFetchAt:      s.nextFetchAt.Time,
 		ScannedAt:        s.scannedAt.Time,
 		ScannedDBVersion: s.scannedDBVersion.Time,
 	}

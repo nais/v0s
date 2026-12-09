@@ -12,7 +12,10 @@ import (
 )
 
 // imageColumns are the images columns scanned by imageScan, qualified with the alias i.
-const imageColumns = `i.id, i.name, i.digest, i.sbom_state, i.error, i.scanned_at, i.scanned_db_version`
+const imageColumns = `i.id, i.name, i.digest, i.sbom_state, i.error,
+	CASE WHEN i.error <> '' AND i.failure_error = i.error THEN i.failure_reason ELSE '' END,
+	i.scanned_at, i.scanned_db_version,
+	CASE WHEN i.sbom_state IN ('missing', 'failed') THEN i.sbom_next_attempt_at END`
 
 // DueSBOMFetches returns up to limit images that are in use (referenced by workloads), not
 // fetched, and due (sbom_next_attempt_at <= now()), oldest due first. Only one caller at a time
@@ -56,7 +59,7 @@ func (db *DB) StoreSBOM(ctx context.Context, imageID int64, document []byte) err
 	}
 
 	if _, err := db.pool.Exec(ctx, `
-		UPDATE images SET sbom = $2, sbom_state = 'fetched', error = ''
+		UPDATE images SET sbom = $2, sbom_state = 'fetched', error = '', failure_reason = '', failure_error = ''
 		WHERE id = $1 AND sbom IS NULL`,
 		imageID, buf.Bytes(),
 	); err != nil {
@@ -65,17 +68,20 @@ func (db *DB) StoreSBOM(ctx context.Context, imageID int64, document []byte) err
 	return nil
 }
 
-// RecordSBOMFailure marks the image missing or failed with a message and the next attempt time.
-// An image whose SBOM has been fetched in the meantime is left alone.
-func (db *DB) RecordSBOMFailure(ctx context.Context, imageID int64, state v0s.SBOMState, msg string, retryAt time.Time) error {
-	if state != v0s.SBOMMissing && state != v0s.SBOMFailed {
-		return fmt.Errorf("recording sbom failure: invalid state %q", state)
+// RecordSBOMFailure marks the image missing or failed with a reason, a message and the next
+// attempt time. An image whose SBOM has been fetched in the meantime is left alone.
+func (db *DB) RecordSBOMFailure(ctx context.Context, imageID int64, state v0s.SBOMState, reason v0s.ImageFailureReason, msg string, retryAt time.Time) error {
+	switch {
+	case state == v0s.SBOMMissing && reason == v0s.ImageFailureNone:
+	case state == v0s.SBOMFailed && (reason == v0s.ImageFailureSBOMFetchTimeout || reason == v0s.ImageFailureSBOMFetchFailed):
+	default:
+		return fmt.Errorf("recording sbom failure: invalid state %q with reason %q", state, reason)
 	}
 	if _, err := db.pool.Exec(ctx, `
 		UPDATE images
-		SET sbom_state = $2, error = $3, sbom_next_attempt_at = $4
+		SET sbom_state = $2, failure_reason = $3, error = $4, failure_error = $4, sbom_next_attempt_at = $5
 		WHERE id = $1 AND sbom_state <> 'fetched'`,
-		imageID, string(state), msg, retryAt,
+		imageID, string(state), string(reason), msg, retryAt,
 	); err != nil {
 		return fmt.Errorf("recording sbom failure: %w", err)
 	}

@@ -51,6 +51,14 @@ image not scanned yet), `scanned`, `no_sbom` (no attestation found) or `failed`
 that the image is free of vulnerabilities or its SBOM is complete. A failed
 rescan preserves the previous findings and `scanned` status, with an error.
 
+**Failure reason**
+: Which step failed for an image: `sbom_fetch_timeout` (the per-image fetch
+deadline expired), `sbom_fetch_failed` (the registry or verification failed) or
+`scan_failed`. A missing attestation has no failure reason; its status says it.
+For a workload, the resolve failure reason is `invalid_reference`,
+`lookup_timeout` or `lookup_failed`. The error text keeps the raw cause;
+clients word the explanation from the reason.
+
 **Finding**
 : The fact that a vulnerability affects one component of a workload's image
 according to one DB version. A finding has a severity, a severity source, a fix

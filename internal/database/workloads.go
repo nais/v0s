@@ -17,7 +17,7 @@ import (
 func (db *DB) SyncWorkloadImages(ctx context.Context, environment string, ws []v0s.WorkloadImage) error {
 	type key struct{ team, workload string }
 	seen := make(map[key]v0s.WorkloadImage, len(ws))
-	var teams, workloads, refs, names, digests, errs []string
+	var teams, workloads, refs, names, digests, errs, reasons []string
 	for _, w := range ws {
 		if w.Environment != environment {
 			return fmt.Errorf("workload %s/%s in environment %q, want %q", w.Team, w.Workload, w.Environment, environment)
@@ -36,6 +36,7 @@ func (db *DB) SyncWorkloadImages(ctx context.Context, environment string, ws []v
 		names = append(names, w.ImageName)
 		digests = append(digests, w.Digest)
 		errs = append(errs, w.ResolveError)
+		reasons = append(reasons, string(w.ResolveFailureReason))
 	}
 
 	return pgx.BeginFunc(ctx, db.pool, func(tx pgx.Tx) error {
@@ -54,12 +55,12 @@ func (db *DB) SyncWorkloadImages(ctx context.Context, environment string, ws []v
 		}
 
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO workloads (environment, team, name, image_reference, image_id, resolve_error)
-			SELECT $1, t.team, t.workload, t.ref, i.id, t.err
-			FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
-				AS t (team, workload, ref, name, digest, err)
+			INSERT INTO workloads (environment, team, name, image_reference, image_id, resolve_error, resolve_failure_reason)
+			SELECT $1, t.team, t.workload, t.ref, i.id, t.err, t.reason
+			FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
+				AS t (team, workload, ref, name, digest, err, reason)
 			LEFT JOIN images i ON i.name = t.name AND i.digest = t.digest`,
-			environment, teams, workloads, refs, names, digests, errs,
+			environment, teams, workloads, refs, names, digests, errs, reasons,
 		); err != nil {
 			return fmt.Errorf("inserting workloads: %w", err)
 		}
@@ -73,9 +74,11 @@ type Workload struct {
 	Team           string
 	Name           string
 	ImageReference string
-	// Image is nil if ImageReference could not be resolved, and ResolveError says why.
-	Image        *v0s.Image
-	ResolveError string
+	// Image is nil if ImageReference could not be resolved, and ResolveError and
+	// ResolveFailureReason say why.
+	Image                *v0s.Image
+	ResolveError         string
+	ResolveFailureReason v0s.ResolveFailureReason
 }
 
 // WorkloadFilter narrows workloads. Empty fields do not filter.
@@ -156,7 +159,7 @@ func (db *DB) ListWorkloads(ctx context.Context, filter WorkloadFilter, page Pag
 	limit := page.limit()
 
 	rows, err := db.pool.Query(ctx, `
-		SELECT w.environment, w.team, w.name, w.image_reference, w.resolve_error, `+imageColumns+`
+		SELECT w.environment, w.team, w.name, w.image_reference, w.resolve_error, w.resolve_failure_reason, `+imageColumns+`
 		FROM workloads w
 		LEFT JOIN images i ON i.id = w.image_id
 		WHERE `+and(where)+`
@@ -170,7 +173,7 @@ func (db *DB) ListWorkloads(ctx context.Context, filter WorkloadFilter, page Pag
 			w   Workload
 			img imageScan
 		)
-		err := row.Scan(append([]any{&w.Environment, &w.Team, &w.Name, &w.ImageReference, &w.ResolveError}, img.dest()...)...)
+		err := row.Scan(append([]any{&w.Environment, &w.Team, &w.Name, &w.ImageReference, &w.ResolveError, &w.ResolveFailureReason}, img.dest()...)...)
 		if img.found() {
 			i := img.image()
 			w.Image = &i

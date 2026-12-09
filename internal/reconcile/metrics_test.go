@@ -111,8 +111,8 @@ func TestImagesMetric(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	must(db.RecordSBOMFailure(ctx, ids["missing"], v0s.SBOMMissing, "no attestation", time.Now()))
-	must(db.RecordSBOMFailure(ctx, ids["unreachable"], v0s.SBOMFailed, "registry down", time.Now()))
+	must(db.RecordSBOMFailure(ctx, ids["missing"], v0s.SBOMMissing, v0s.ImageFailureNone, "no attestation", time.Now()))
+	must(db.RecordSBOMFailure(ctx, ids["unreachable"], v0s.SBOMFailed, v0s.ImageFailureSBOMFetchFailed, "registry down", time.Now()))
 	for _, n := range []string{"unscanned", "old", "current", "newer", "failed", "unused"} {
 		must(db.StoreSBOM(ctx, ids[n], []byte("sbom")))
 	}
