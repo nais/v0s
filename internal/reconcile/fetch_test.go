@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -49,7 +48,7 @@ func TestFetchTimeoutAllowsLaterBatches(t *testing.T) {
 				<-ctx.Done()
 				// Even a misleading not-found from a canceled verification must
 				// be treated as timeout, not a missing attestation.
-				return nil, attest.ErrNotFound
+				return nil, fmt.Errorf("%w: got subjects [ola.nordmann@nav.no]", attest.ErrNotFound)
 			}
 			return []byte("sbom"), nil
 		}),
@@ -68,13 +67,13 @@ func TestFetchTimeoutAllowsLaterBatches(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close(ctx)
-	var state, message string
+	var state, reason, message string
 	var retryAt time.Time
-	if err := conn.QueryRow(ctx, `SELECT sbom_state, error, sbom_next_attempt_at FROM images WHERE id = $1`, slow.ID).Scan(&state, &message, &retryAt); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT sbom_state, failure_reason, error, sbom_next_attempt_at FROM images WHERE id = $1`, slow.ID).Scan(&state, &reason, &message, &retryAt); err != nil {
 		t.Fatal(err)
 	}
-	if state != string(v0s.SBOMFailed) || !strings.Contains(message, context.DeadlineExceeded.Error()) {
-		t.Errorf("timed-out image: state=%s, error=%q; want failed with deadline exceeded", state, message)
+	if state != string(v0s.SBOMFailed) || reason != string(v0s.ImageFailureSBOMFetchTimeout) || message != "timed out after 1s" {
+		t.Errorf("timed-out image: state=%s, reason=%s, error=%q; want a failed fetch timeout", state, reason, message)
 	}
 	if retryAt.Before(start.Add(retryFailed)) || retryAt.After(end.Add(retryFailed)) {
 		t.Errorf("retry at %s, want 30 minutes after failure", retryAt)
@@ -151,17 +150,29 @@ func TestFetchCancellationLeavesImageDue(t *testing.T) {
 
 func TestFetchFailureRetryPolicy(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		err   error
-		state v0s.SBOMState
-		retry time.Duration
-		msg   string
+		name   string
+		err    error
+		state  v0s.SBOMState
+		reason v0s.ImageFailureReason
+		retry  time.Duration
+		msg    string
 	}{
 		{
 			"missing", fmt.Errorf("%w: got subjects [ola.nordmann@nav.no]", attest.ErrNotFound),
-			v0s.SBOMMissing, 30 * time.Minute, missingMessage,
+			v0s.SBOMMissing, v0s.ImageFailureNone, 30 * time.Minute, missingMessage,
 		},
-		{"transport", errors.New("registry unavailable"), v0s.SBOMFailed, retryFailed, "registry unavailable"},
+		{
+			"transport", errors.New("registry unavailable"),
+			v0s.SBOMFailed, v0s.ImageFailureSBOMFetchFailed, retryFailed, "registry unavailable",
+		},
+		{
+			"inner deadline", fmt.Errorf("credential helper: %w", context.DeadlineExceeded),
+			v0s.SBOMFailed, v0s.ImageFailureSBOMFetchFailed, retryFailed, "credential helper: context deadline exceeded",
+		},
+		{
+			"not found with inner deadline", errors.Join(attest.ErrNotFound, context.DeadlineExceeded),
+			v0s.SBOMMissing, v0s.ImageFailureNone, retryMissing, missingMessage,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, url := databasetest.NewWithURL(t)
@@ -185,10 +196,13 @@ func TestFetchFailureRetryPolicy(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer conn.Close(ctx)
-			var state, msg string
+			var state, reason, msg string
 			var retryAt time.Time
-			if err := conn.QueryRow(ctx, `SELECT sbom_state, error, sbom_next_attempt_at FROM images`).Scan(&state, &msg, &retryAt); err != nil {
+			if err := conn.QueryRow(ctx, `SELECT sbom_state, failure_reason, error, sbom_next_attempt_at FROM images`).Scan(&state, &reason, &msg, &retryAt); err != nil {
 				t.Fatal(err)
+			}
+			if reason != string(tc.reason) {
+				t.Errorf("failure reason = %q, want %q", reason, tc.reason)
 			}
 			if state != string(tc.state) || retryAt.Before(start.Add(tc.retry)) || retryAt.After(end.Add(tc.retry)) {
 				t.Errorf("state=%s, retry=%s; want %s and retry after %s", state, retryAt, tc.state, tc.retry)

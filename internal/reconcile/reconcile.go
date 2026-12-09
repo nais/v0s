@@ -175,21 +175,23 @@ func (r *Reconciler) fetchDue(ctx context.Context, timeout time.Duration) error 
 // outcome could not be recorded.
 func (r *Reconciler) fetchOne(ctx context.Context, img v0s.Image, timeout time.Duration) error {
 	// Bound the whole registry/verification attempt, including format fallback.
-	// Persist a local timeout with the parent context so it gets normal backoff.
 	fetchCtx, cancel := context.WithTimeout(ctx, timeout)
 	doc, err := r.Fetcher.Fetch(fetchCtx, img.Ref())
-	if fetchCtx.Err() != nil {
-		err = fetchCtx.Err()
-	}
+	// Deadlines inside the fetcher are ordinary failures, not timeouts.
+	timedOut := err != nil && errors.Is(fetchCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 	cancel()
 	if ctx.Err() != nil {
 		return nil // the image stays due
 	}
 	switch {
-	case errors.Is(err, context.DeadlineExceeded):
+	case timedOut:
 		r.Metrics.fetches.WithLabelValues("error").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Warn("fetching SBOM timed out")
-		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchTimeout, err.Error(), time.Now().Add(retryFailed))
+		msg := fmt.Sprintf("timed out after %s", timeout)
+		if !errors.Is(err, attest.ErrNotFound) {
+			msg += ": " + err.Error()
+		}
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchTimeout, msg, time.Now().Add(retryFailed))
 	case errors.Is(err, attest.ErrNotFound):
 		r.Metrics.fetches.WithLabelValues("not_found").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Info("no trusted SBOM attestation")
