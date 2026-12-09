@@ -340,11 +340,15 @@ func findingFilter(f *v0sv1.FindingFilter, selector *v0sv1.WorkloadSelector) (da
 }
 
 func imageToProto(img v0s.Image) *v0sv1.Image {
+	message := img.Error
+	if img.SBOMState == v0s.SBOMFailed && message == context.DeadlineExceeded.Error() {
+		message = "We couldn't retrieve the software bill of materials (SBOM) for this image in time. Nais will retry automatically."
+	}
 	return &v0sv1.Image{
 		Name:      img.Name,
 		Digest:    img.Digest,
 		Status:    v0sv1.ImageStatus(v0sv1.ImageStatus_value["IMAGE_STATUS_"+strings.ToUpper(string(img.Status()))]),
-		Error:     img.Error,
+		Error:     message,
 		ScannedAt: timestamp(img.ScannedAt),
 	}
 }
