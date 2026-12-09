@@ -81,3 +81,4 @@ networkPolicy:
     - private.googleapis.com
     - epss.empiricalsecurity.com
     - www.cisa.gov
+    - cgr.dev
