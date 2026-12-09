@@ -21,11 +21,13 @@ import (
 const (
 	// listTimeout bounds the call to Nais API.
 	listTimeout = time.Minute
-	// resolveTimeout bounds one registry lookup, so that a hanging registry cannot stall the sync.
-	resolveTimeout = 30 * time.Second
 	// resolveConcurrency bounds concurrent registry requests.
 	resolveConcurrency = 8
 )
+
+// resolveTimeout bounds one registry lookup, so that a hanging registry cannot stall the sync.
+// A variable so tests can shorten it.
+var resolveTimeout = 30 * time.Second
 
 // Resolver returns the digest a tagged image reference points to.
 type Resolver interface {
@@ -88,7 +90,7 @@ func (inv *Inventory) Snapshot(ctx context.Context) (map[string][]v0s.WorkloadIm
 			case err != nil:
 				wi.ResolveError = err.Error()
 			case errs[ref.Name()] != nil:
-				wi.ResolveError = v0s.ImageLookupErrorMessage(errs[ref.Name()])
+				wi.ResolveError = errs[ref.Name()].Error()
 			default:
 				wi.ImageName = repository(ref.Context())
 				wi.Digest = ref.Identifier()
@@ -141,11 +143,17 @@ func (inv *Inventory) resolve(ctx context.Context, tags []name.Tag) (map[string]
 			defer func() { <-sem }()
 			resolveCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
 			digest, err := inv.resolver.Digest(resolveCtx, tag)
-			err = v0s.WithDeadlineError(err, resolveCtx.Err())
+			// Only this lookup's own deadline is a timeout; a cancelled snapshot is not.
+			timedOut := errors.Is(resolveCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 			cancel()
 			mu.Lock()
 			defer mu.Unlock()
-			if err != nil {
+			switch {
+			case err != nil && timedOut:
+				inv.log.With("image", key, "err", err).Warn("resolving image tag timed out")
+				errs[key] = errors.New(v0s.TimeoutError)
+				return
+			case err != nil:
 				inv.log.With("image", key, "err", err).Warn("resolving image tag")
 				errs[key] = fmt.Errorf("resolving %s: %w", key, err)
 				return

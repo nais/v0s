@@ -621,7 +621,8 @@ type Image struct {
 	Digest string                 `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
 	Status ImageStatus            `protobuf:"varint,8,opt,name=status,proto3,enum=v0s.v1.ImageStatus" json:"status,omitempty"`
 	// Why the last fetch or scan failed. Also set on a SCANNED image whose rescan with a newer
-	// vulnerability DB failed; its findings are still those of the last successful scan.
+	// vulnerability DB failed; its findings are still those of the last successful scan. A fetch
+	// that ran out of time is explained in a sentence for readers; other causes are given as recorded.
 	Error         string                 `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
 	ScannedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=scanned_at,json=scannedAt,proto3" json:"scanned_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -702,7 +703,9 @@ type Workload struct {
 	// changes to what an existing tag points to are not tracked.
 	ImageReference string `protobuf:"bytes,5,opt,name=image_reference,json=imageReference,proto3" json:"image_reference,omitempty"`
 	// The image image_reference resolved to. Unset if it could not be resolved; see resolve_error.
-	Image        *Image `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`
+	Image *Image `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`
+	// Why image_reference could not be resolved. A registry lookup that ran out of time is explained
+	// in a sentence for readers; other causes are given as recorded.
 	ResolveError string `protobuf:"bytes,6,opt,name=resolve_error,json=resolveError,proto3" json:"resolve_error,omitempty"`
 	// Present only when ListWorkloadsRequest.overview is supplied.
 	FindingCounts *WorkloadFindingCounts `protobuf:"bytes,7,opt,name=finding_counts,json=findingCounts,proto3" json:"finding_counts,omitempty"`

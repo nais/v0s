@@ -87,7 +87,8 @@ message Image {
   string digest = 2;
   ImageStatus status = 8;
   // Why the last fetch or scan failed. Also set on a SCANNED image whose rescan with a newer
-  // vulnerability DB failed; its findings are still those of the last successful scan.
+  // vulnerability DB failed; its findings are still those of the last successful scan. A fetch
+  // that ran out of time is explained in a sentence for readers; other causes are given as recorded.
   string error = 9;
   google.protobuf.Timestamp scanned_at = 5;
 }
@@ -101,6 +102,8 @@ message Workload {
   string image_reference = 5;
   // The image image_reference resolved to. Unset if it could not be resolved; see resolve_error.
   Image image = 4;
+  // Why image_reference could not be resolved. A registry lookup that ran out of time is explained
+  // in a sentence for readers; other causes are given as recorded.
   string resolve_error = 6;
   // Present only when ListWorkloadsRequest.overview is supplied.
   WorkloadFindingCounts finding_counts = 7;

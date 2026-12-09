@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -73,7 +72,7 @@ func TestFetchTimeoutAllowsLaterBatches(t *testing.T) {
 	if err := conn.QueryRow(ctx, `SELECT sbom_state, error, sbom_next_attempt_at FROM images WHERE id = $1`, slow.ID).Scan(&state, &message, &retryAt); err != nil {
 		t.Fatal(err)
 	}
-	if state != string(v0s.SBOMFailed) || !strings.Contains(message, context.DeadlineExceeded.Error()) {
+	if state != string(v0s.SBOMFailed) || message != v0s.TimeoutError {
 		t.Errorf("timed-out image: state=%s, error=%q; want failed with deadline exceeded", state, message)
 	}
 	if retryAt.Before(start.Add(retryTimeoutMin)) || retryAt.After(end.Add(retryTimeoutMax)) {
@@ -162,6 +161,15 @@ func TestFetchFailureRetryPolicy(t *testing.T) {
 			v0s.SBOMMissing, 30 * time.Minute, missingMessage,
 		},
 		{"transport", errors.New("registry unavailable"), v0s.SBOMFailed, retryFailed, "registry unavailable"},
+		{
+			// A deadline inside the fetcher is an ordinary failure, not a fetch timeout.
+			"inner deadline", fmt.Errorf("credential helper: %w", context.DeadlineExceeded),
+			v0s.SBOMFailed, retryFailed, "credential helper: context deadline exceeded",
+		},
+		{
+			"not found with inner deadline", errors.Join(attest.ErrNotFound, context.DeadlineExceeded),
+			v0s.SBOMMissing, retryMissing, missingMessage,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, url := databasetest.NewWithURL(t)
@@ -202,6 +210,61 @@ func TestFetchFailureRetryPolicy(t *testing.T) {
 			}
 			if len(due) != 0 {
 				t.Fatalf("images due immediately after failure: %v", due)
+			}
+		})
+	}
+}
+
+func TestConsecutiveFetchTimeoutWaitsLonger(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		previous v0s.Image
+		min, max time.Duration
+	}{
+		{"first timeout", v0s.Image{SBOMState: v0s.SBOMFailed, Error: "registry unavailable"}, retryTimeoutMin, retryTimeoutMax},
+		{"second timeout", v0s.Image{SBOMState: v0s.SBOMFailed, Error: v0s.TimeoutError}, retryFailed, retryFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, url := databasetest.NewWithURL(t)
+			ctx := t.Context()
+			if err := db.SyncWorkloadImages(ctx, "dev", []v0s.WorkloadImage{{
+				Environment: "dev", Team: "team", Workload: "app", ImageName: "registry/app", Digest: "sha256:a",
+			}}); err != nil {
+				t.Fatal(err)
+			}
+			due, err := db.DueSBOMFetches(ctx, 1)
+			if err != nil || len(due) != 1 {
+				t.Fatalf("due image: %v, %v", due, err)
+			}
+			img := due[0]
+			img.SBOMState, img.Error = tc.previous.SBOMState, tc.previous.Error
+			r := &Reconciler{
+				DB: db, Log: discard, Metrics: NewMetrics(prometheus.NewRegistry(), db, fakeScanner{}),
+				Fetcher: fetcherFunc(func(ctx context.Context, _ string) ([]byte, error) {
+					<-ctx.Done()
+					return nil, ctx.Err()
+				}),
+			}
+			start := time.Now()
+			if err := r.fetchOne(ctx, img, 10*time.Millisecond); err != nil {
+				t.Fatal(err)
+			}
+			end := time.Now()
+			conn, err := pgx.Connect(ctx, url)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close(ctx)
+			var message string
+			var retryAt time.Time
+			if err := conn.QueryRow(ctx, `SELECT error, sbom_next_attempt_at FROM images WHERE id = $1`, img.ID).Scan(&message, &retryAt); err != nil {
+				t.Fatal(err)
+			}
+			if message != v0s.TimeoutError {
+				t.Errorf("error = %q, want %q", message, v0s.TimeoutError)
+			}
+			if retryAt.Before(start.Add(tc.min)) || retryAt.After(end.Add(tc.max)) {
+				t.Errorf("retry at %s, want between %s and %s after the failure", retryAt.Sub(start), tc.min, tc.max)
 			}
 		})
 	}

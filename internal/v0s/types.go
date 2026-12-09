@@ -43,6 +43,14 @@ type Image struct {
 // Ref returns the image reference by digest, e.g. "repo/name@sha256:…".
 func (i Image) Ref() string { return i.Name + "@" + i.Digest }
 
+// TimeoutError is recorded as Image.Error or WorkloadImage.ResolveError when v0s stopped waiting
+// for the registry. It equals context.DeadlineExceeded's text, so rows recorded before it was
+// introduced keep their meaning.
+const TimeoutError = "context deadline exceeded"
+
+// SBOMFetchTimedOut reports whether the last SBOM fetch failed because it ran out of time.
+func (i Image) SBOMFetchTimedOut() bool { return i.SBOMState == SBOMFailed && i.Error == TimeoutError }
+
 // ImageStatus is how far an image has got towards having findings.
 type ImageStatus string
 

@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/name"
 	"google.golang.org/grpc"
@@ -160,5 +162,38 @@ func TestTagResolution(t *testing.T) {
 	}
 	if len(resolver.calls) != 2 {
 		t.Errorf("registry asked %d times, want twice: once failing, once more after", len(resolver.calls))
+	}
+}
+
+// hangingResolver waits for the lookup's context to end and returns its error.
+type hangingResolver struct{}
+
+func (hangingResolver) Digest(ctx context.Context, _ name.Tag) (string, error) {
+	<-ctx.Done()
+	return "", ctx.Err()
+}
+
+func TestResolveTimeoutIsRecordedAsTimeout(t *testing.T) {
+	naisapi.SetResolveTimeout(t, 10*time.Millisecond)
+	client := environments(env("dev", workload("team", "app", "ghcr.io/nais/app:latest")))
+	got, err := newInventory(client, hangingResolver{}).Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := got["dev"][0].ResolveError; e != v0s.TimeoutError {
+		t.Errorf("ResolveError = %q, want %q", e, v0s.TimeoutError)
+	}
+}
+
+func TestEndedSnapshotIsNotALookupTimeout(t *testing.T) {
+	client := environments(env("dev", workload("team", "app", "ghcr.io/nais/app:latest")))
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+	got, err := newInventory(client, hangingResolver{}).Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := got["dev"][0].ResolveError; e == v0s.TimeoutError || !strings.HasPrefix(e, "resolving ") {
+		t.Errorf("ResolveError = %q, want the raw cause, not a lookup timeout", e)
 	}
 }

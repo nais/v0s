@@ -541,7 +541,9 @@ and errors, and adds `findingCounts`:
   if it is missing, rather than returning misleading zero counts.
 
 Zero counts do not prove a successful scan or a complete/clean image: always
-inspect image status, image errors and `resolveError`.
+inspect image status, image errors and `resolveError`. Timeouts in either are
+explained in a sentence that says the attempt is retried automatically; other
+causes are given as recorded.
 
 ```sh
 grpcurl -plaintext -d '{

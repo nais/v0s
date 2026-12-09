@@ -325,9 +325,16 @@ OOMs, database replication and recovery.
   behavior and are not force-stopped by the per-image deadline.
 - A fetch timeout gets one quick retry after a random delay of 3–5 minutes.
   Consecutive timeouts, other fetch failures, and missing or rejected
-  attestations wait 30 minutes. Upgrades and restarts leave already scheduled
-  retries unchanged. Shutdown cancellation leaves the image due without
-  recording a failure.
+  attestations wait 30 minutes. Only the per-image deadline counts as a fetch
+  timeout; deadlines inside the fetcher, such as a credential helper's, are
+  other failures. Upgrades and restarts leave already scheduled retries
+  unchanged. An image whose last fetch timed out before the upgrade counts its
+  next timeout as consecutive and waits 30 minutes. Shutdown cancellation leaves
+  the image due without recording a failure.
+- The API explains SBOM fetch and tag lookup timeouts in a sentence
+  (`Image.error`, `Workload.resolve_error`); other causes are given as recorded.
+  A tag lookup only counts as timed out when its own 30-second deadline expires,
+  not when the inventory sync itself is cancelled.
 - Failed loops retry after the shorter of their normal interval and 5 minutes.
 - A recorded scan failure is not retried until a newer DB is loaded. Previous
   findings are kept; an already scanned image stays `SCANNED` with an error.

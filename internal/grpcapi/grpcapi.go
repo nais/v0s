@@ -120,7 +120,7 @@ func (s *Server) ListWorkloads(ctx context.Context, req *v0sv1.ListWorkloadsRequ
 }
 
 func workloadToProto(w database.Workload) *v0sv1.Workload {
-	pw := &v0sv1.Workload{Environment: w.Environment, Team: w.Team, Name: w.Name, ImageReference: w.ImageReference, ResolveError: w.ResolveError}
+	pw := &v0sv1.Workload{Environment: w.Environment, Team: w.Team, Name: w.Name, ImageReference: w.ImageReference, ResolveError: resolveErrorMessage(w.ResolveError)}
 	if w.Image != nil {
 		pw.Image = imageToProto(*w.Image)
 	}
@@ -344,9 +344,31 @@ func imageToProto(img v0s.Image) *v0sv1.Image {
 		Name:      img.Name,
 		Digest:    img.Digest,
 		Status:    v0sv1.ImageStatus(v0sv1.ImageStatus_value["IMAGE_STATUS_"+strings.ToUpper(string(img.Status()))]),
-		Error:     img.ErrorMessage(),
+		Error:     imageErrorMessage(img),
 		ScannedAt: timestamp(img.ScannedAt),
 	}
+}
+
+// Messages shown in place of a recorded timeout, whose raw text means little to a reader.
+const (
+	sbomFetchTimeoutMessage = "The SBOM attestation could not be fetched from the registry in time. The fetch is retried automatically."
+	resolveTimeoutMessage   = "The registry did not respond in time while resolving the image tag. The lookup is retried automatically."
+)
+
+// imageErrorMessage returns why the image's last fetch or scan failed, explaining a fetch timeout.
+func imageErrorMessage(img v0s.Image) string {
+	if img.SBOMFetchTimedOut() {
+		return sbomFetchTimeoutMessage
+	}
+	return img.Error
+}
+
+// resolveErrorMessage returns why a workload's image could not be resolved, explaining a timeout.
+func resolveErrorMessage(recorded string) string {
+	if recorded == v0s.TimeoutError {
+		return resolveTimeoutMessage
+	}
+	return recorded
 }
 
 func severityToProto(s v0s.Severity) v0sv1.Severity {
