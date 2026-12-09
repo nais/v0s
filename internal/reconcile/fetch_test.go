@@ -76,8 +76,8 @@ func TestFetchTimeoutAllowsLaterBatches(t *testing.T) {
 	if state != string(v0s.SBOMFailed) || !strings.Contains(message, context.DeadlineExceeded.Error()) {
 		t.Errorf("timed-out image: state=%s, error=%q; want failed with deadline exceeded", state, message)
 	}
-	if retryAt.Before(start.Add(retryFailed)) || retryAt.After(end.Add(retryFailed)) {
-		t.Errorf("retry at %s, want 30 minutes after failure", retryAt)
+	if retryAt.Before(start.Add(retryTimeoutMin)) || retryAt.After(end.Add(retryTimeoutMax)) {
+		t.Errorf("retry at %s, want 3–5 minutes after failure", retryAt)
 	}
 	var fetched int
 	if err := conn.QueryRow(ctx, `SELECT count(*) FROM images WHERE sbom_state = 'fetched'`).Scan(&fetched); err != nil {

@@ -88,7 +88,7 @@ func (inv *Inventory) Snapshot(ctx context.Context) (map[string][]v0s.WorkloadIm
 			case err != nil:
 				wi.ResolveError = err.Error()
 			case errs[ref.Name()] != nil:
-				wi.ResolveError = errs[ref.Name()].Error()
+				wi.ResolveError = v0s.ImageLookupErrorMessage(errs[ref.Name()])
 			default:
 				wi.ImageName = repository(ref.Context())
 				wi.Digest = ref.Identifier()
@@ -141,6 +141,7 @@ func (inv *Inventory) resolve(ctx context.Context, tags []name.Tag) (map[string]
 			defer func() { <-sem }()
 			resolveCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
 			digest, err := inv.resolver.Digest(resolveCtx, tag)
+			err = v0s.WithDeadlineError(err, resolveCtx.Err())
 			cancel()
 			mu.Lock()
 			defer mu.Unlock()
