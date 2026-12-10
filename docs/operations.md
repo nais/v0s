@@ -194,12 +194,12 @@ server before running migrations. Do not roll back to a binary that expects the
 old schema after applying it; use a forward fix or restore a pre-migration
 backup. Other advisory data and workload assessments are unchanged.
 
-Migration 0004 adds image and workload failure reasons and classifies existing
-image failures: a failed fetch recorded as `context deadline exceeded` becomes a
-fetch timeout, other failed fetches a fetch failure, and a fetched image with an
-error a scan failure. Workload resolve reasons stay unspecified until the next
-inventory sync, within about a minute. An older binary refuses to start on the
-migrated schema, so roll back as for 0003: forward fix or restore a backup. If an
+Migration 0004 adds image and workload failure reasons without backfilling
+existing image rows. Existing errors and retry times are unchanged. Image
+failure reasons stay unspecified until a later fetch or scan records a failure.
+Workload resolve reasons stay unspecified until the next inventory sync, within
+about a minute. An older binary refuses to start on the migrated schema, so roll
+back as for 0003: forward fix or restore a backup. If an
 older process is still running when the migration applies, a reason is only
 returned while the image's error is the one it was recorded with, so a reason
 that process left behind is not returned.

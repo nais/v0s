@@ -264,7 +264,8 @@ func TestMigrateFailureReasons(t *testing.T) {
 		ALTER TABLE images DROP COLUMN failure_reason, DROP COLUMN failure_error;
 		ALTER TABLE workloads DROP COLUMN resolve_failure_reason;
 		DELETE FROM schema_migrations WHERE version >= 4;
-		UPDATE images SET sbom_state = 'failed', error = 'context deadline exceeded' WHERE name = 'timed-out';
+		UPDATE images SET sbom_state = 'failed', error = 'context deadline exceeded',
+			sbom_next_attempt_at = '2026-01-01 01:00:00+00' WHERE name = 'timed-out';
 		UPDATE images SET sbom_state = 'failed', error = 'registry unavailable' WHERE name = 'failed';
 		UPDATE images SET sbom_state = 'missing', error = 'no attestation' WHERE name = 'missing';
 		UPDATE images SET error = 'boom' WHERE name = 'scan-failed';`); err != nil {
@@ -275,24 +276,37 @@ func TestMigrateFailureReasons(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := map[string]string{}
-	rows, err := conn.Query(ctx, `SELECT name, failure_reason FROM images`)
+	rows, err := conn.Query(ctx, `SELECT name, error, failure_reason, failure_error FROM images`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var name, reason string
-	if _, err := pgx.ForEachRow(rows, []any{&name, &reason}, func() error { got[name] = reason; return nil }); err != nil {
+	var name, rawError, reason, failureError string
+	if _, err := pgx.ForEachRow(rows, []any{&name, &rawError, &reason, &failureError}, func() error {
+		got[name] = rawError
+		if reason != "" || failureError != "" {
+			t.Errorf("%s: failure metadata = (%q, %q), want both empty", name, reason, failureError)
+		}
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"timed-out":   string(v0s.ImageFailureSBOMFetchTimeout),
-		"failed":      string(v0s.ImageFailureSBOMFetchFailed),
-		"missing":     "",
-		"scan-failed": string(v0s.ImageFailureScanFailed),
+		"timed-out":   "context deadline exceeded",
+		"failed":      "registry unavailable",
+		"missing":     "no attestation",
+		"scan-failed": "boom",
 		"scanned":     "",
 	}
 	for n, w := range want {
-		if got[n] != w {
-			t.Errorf("%s: failure reason %q, want %q", n, got[n], w)
+		if rawError, ok := got[n]; !ok || rawError != w {
+			t.Errorf("%s: raw error %q (row found: %t), want %q", n, rawError, ok, w)
 		}
+	}
+	var retryAt time.Time
+	if err := conn.QueryRow(ctx, `SELECT sbom_next_attempt_at FROM images WHERE name = 'timed-out'`).Scan(&retryAt); err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2026, 1, 1, 1, 0, 0, 0, time.UTC); !retryAt.Equal(want) {
+		t.Errorf("retry time after migration = %v, want %v", retryAt, want)
 	}
 }
