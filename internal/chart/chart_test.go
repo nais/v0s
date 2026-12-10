@@ -172,6 +172,61 @@ func TestDeploymentUsesNaisAPIAndExistingDatabase(t *testing.T) {
 	}
 }
 
+func TestPodMonitorsRouteVulnerabilityMetricsToTenant(t *testing.T) {
+	t.Parallel()
+	resources := render(t, chartDir)
+	type relabeling struct {
+		Action       string
+		SourceLabels []string `yaml:"sourceLabels"`
+		TargetLabel  string   `yaml:"targetLabel"`
+		Regex        string
+	}
+	type endpoint struct {
+		Port              string
+		Path              string
+		MetricRelabelings []relabeling `yaml:"metricRelabelings"`
+	}
+	var monitor struct {
+		Metadata struct{ Labels map[string]string }
+		Spec     struct {
+			Selector struct {
+				MatchLabels map[string]string `yaml:"matchLabels"`
+			}
+			PodMetricsEndpoints []endpoint `yaml:"podMetricsEndpoints"`
+		}
+	}
+	for name, want := range map[string]struct {
+		prometheus  string
+		relabelings []relabeling
+	}{
+		"PodMonitor/v0s-test": {prometheus: "nais"},
+		"PodMonitor/v0s-test-tenant": {prometheus: "tenant", relabelings: []relabeling{
+			{Action: "keep", SourceLabels: []string{"__name__"}, Regex: "nais_workload_vulnerabilities(_kev)?"},
+			{Action: "replace", SourceLabels: []string{"environment"}, TargetLabel: "k8s_cluster_name"},
+			{Action: "replace", SourceLabels: []string{"team"}, TargetLabel: "namespace"},
+			{Action: "labeldrop", Regex: "environment|team"},
+		}},
+	} {
+		monitor.Metadata.Labels, monitor.Spec.PodMetricsEndpoints = nil, nil
+		decode(t, resources[name], &monitor)
+		if got := monitor.Metadata.Labels["nais.io/prometheus"]; got != want.prometheus {
+			t.Errorf("%s: nais.io/prometheus = %q, want %q", name, got, want.prometheus)
+		}
+		if monitor.Spec.Selector.MatchLabels["app"] != "v0s-test" {
+			t.Errorf("%s: must select the release's pods: %v", name, monitor.Spec.Selector.MatchLabels)
+		}
+		endpoints := monitor.Spec.PodMetricsEndpoints
+		if len(endpoints) != 1 || endpoints[0].Port != "http" || endpoints[0].Path != "/metrics" {
+			t.Fatalf("%s: expected one /metrics endpoint on the http port: %+v", name, endpoints)
+		}
+		if got := endpoints[0].MetricRelabelings; !slices.EqualFunc(got, want.relabelings, func(a, b relabeling) bool {
+			return a.Action == b.Action && slices.Equal(a.SourceLabels, b.SourceLabels) && a.TargetLabel == b.TargetLabel && a.Regex == b.Regex
+		}) {
+			t.Errorf("%s: metricRelabelings = %+v, want %+v", name, got, want.relabelings)
+		}
+	}
+}
+
 func TestDeploymentConfiguresEmailAttestationIdentities(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
