@@ -39,7 +39,7 @@ func TestIndependentDatabaseUsesSeparateSuppliedSecrets(t *testing.T) {
 			}
 		}
 	}
-	decode(t, resources["Deployment"], &deployment)
+	decode(t, resources["Deployment/v0s-test"], &deployment)
 	pod := deployment.Spec.Template.Spec
 	if databaseSecret(pod.Containers[0]) != "existing-rw" || databaseSecret(pod.InitContainers[0]) != "existing-owner" {
 		t.Fatal("external database must allow separately named runtime and migration credentials")

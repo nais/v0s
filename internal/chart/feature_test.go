@@ -56,7 +56,7 @@ func TestFeatureComputesRuntimeIdentityFromEnvironment(t *testing.T) {
 			var account struct {
 				Metadata struct{ Annotations map[string]string }
 			}
-			decode(t, resources["ServiceAccount"], &account)
+			decode(t, resources["ServiceAccount/v0s-test"], &account)
 			if got := account.Metadata.Annotations["iam.gke.io/gcp-service-account"]; got != email {
 				t.Fatalf("expected the environment's runtime identity %q, got %q", email, got)
 			}

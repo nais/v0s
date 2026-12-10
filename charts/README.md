@@ -2,7 +2,8 @@
 
 One v0s service per tenant in the management cluster, normally in `nais-system`.
 The chart deploys the service, dedicated Kubernetes service account,
-NetworkPolicies, a PodMonitor and PostgreSQL through the shared
+NetworkPolicies, two PodMonitors (platform and tenant metrics through Alloy, see
+[tenant metrics](../docs/operations.md#tenant-metrics)) and PostgreSQL through the shared
 [`nais-postgresql`](https://github.com/nais/helm-charts/tree/main/charts/nais-postgresql)
 subchart. It creates no cloud identity, Kubernetes RBAC or public ingress.
 

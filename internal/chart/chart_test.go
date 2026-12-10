@@ -56,7 +56,11 @@ func render(t *testing.T, chart string, overrides ...string) map[string]yaml.Nod
 	t.Helper()
 	args := []string{"template", "v0s-test", chart, "--namespace", "trusted-system", "-f", filepath.Join(chartDir, "ci/test-values.yaml")}
 	args = append(args, overrides...)
-	out := helm(t, args...)
+	return decodeResources(t, helm(t, args...))
+}
+
+func decodeResources(t *testing.T, out []byte) map[string]yaml.Node {
+	t.Helper()
 	resources := make(map[string]yaml.Node)
 	dec := yaml.NewDecoder(bytes.NewReader(out))
 	for {
@@ -66,14 +70,16 @@ func render(t *testing.T, chart string, overrides ...string) map[string]yaml.Nod
 		} else if err != nil {
 			t.Fatal(err)
 		}
-		var resource struct{ Kind string }
-		if err := node.Decode(&resource); err != nil {
-			t.Fatal(err)
+		var resource struct {
+			Kind     string
+			Metadata struct{ Name string }
 		}
-		if _, ok := resources[resource.Kind]; ok {
-			t.Fatalf("unexpected duplicate resource kind %q", resource.Kind)
+		decode(t, node, &resource)
+		key := resource.Kind + "/" + resource.Metadata.Name
+		if _, ok := resources[key]; ok {
+			t.Fatalf("unexpected duplicate resource %q", key)
 		}
-		resources[resource.Kind] = node
+		resources[key] = node
 	}
 }
 
@@ -101,7 +107,7 @@ func TestDeploymentUsesNaisAPIAndExistingDatabase(t *testing.T) {
 			}
 		}
 	}
-	decode(t, resources["Deployment"], &deployment)
+	decode(t, resources["Deployment/v0s-test"], &deployment)
 	pod := deployment.Spec.Template.Spec
 	if deployment.Spec.Strategy.Type != "Recreate" {
 		t.Fatal("old replicas must stop before schema migration")
@@ -153,16 +159,71 @@ func TestDeploymentUsesNaisAPIAndExistingDatabase(t *testing.T) {
 	if !slices.Contains(mounts, "/var/cache/v0s") || !slices.Contains(mounts, "/tmp") {
 		t.Fatalf("scratch container lacks writable cache/temp mounts: %v", mounts)
 	}
-	wantKinds := []string{"Deployment", "FQDNNetworkPolicy", "NetworkPolicy", "PodMonitor", "Service", "ServiceAccount"}
-	if got := slices.Sorted(maps.Keys(resources)); !slices.Equal(got, wantKinds) {
-		t.Fatalf("unexpected chart resources: got %v, want %v", got, wantKinds)
+	wantResources := []string{"Deployment/v0s-test", "FQDNNetworkPolicy/v0s-test-fqdn", "NetworkPolicy/v0s-test", "PodMonitor/v0s-test", "PodMonitor/v0s-test-tenant", "Service/v0s-test", "ServiceAccount/v0s-test"}
+	if got := slices.Sorted(maps.Keys(resources)); !slices.Equal(got, wantResources) {
+		t.Fatalf("unexpected chart resources: got %v, want %v", got, wantResources)
 	}
 	var account struct {
 		Metadata struct{ Annotations map[string]string }
 	}
-	decode(t, resources["ServiceAccount"], &account)
+	decode(t, resources["ServiceAccount/v0s-test"], &account)
 	if account.Metadata.Annotations["iam.gke.io/gcp-service-account"] != "v0s@example.invalid" {
 		t.Fatalf("expected the configured runtime identity: %v", account.Metadata.Annotations)
+	}
+}
+
+func TestPodMonitorsRouteVulnerabilityMetricsToTenant(t *testing.T) {
+	t.Parallel()
+	resources := render(t, chartDir)
+	type relabeling struct {
+		Action       string
+		SourceLabels []string `yaml:"sourceLabels"`
+		TargetLabel  string   `yaml:"targetLabel"`
+		Regex        string
+	}
+	type endpoint struct {
+		Port              string
+		Path              string
+		MetricRelabelings []relabeling `yaml:"metricRelabelings"`
+	}
+	var monitor struct {
+		Metadata struct{ Labels map[string]string }
+		Spec     struct {
+			Selector struct {
+				MatchLabels map[string]string `yaml:"matchLabels"`
+			}
+			PodMetricsEndpoints []endpoint `yaml:"podMetricsEndpoints"`
+		}
+	}
+	for name, want := range map[string]struct {
+		prometheus  string
+		relabelings []relabeling
+	}{
+		"PodMonitor/v0s-test": {prometheus: "nais"},
+		"PodMonitor/v0s-test-tenant": {prometheus: "tenant", relabelings: []relabeling{
+			{Action: "keep", SourceLabels: []string{"__name__"}, Regex: "nais_workload_vulnerabilities(_kev)?"},
+			{Action: "replace", SourceLabels: []string{"environment"}, TargetLabel: "k8s_cluster_name"},
+			{Action: "replace", SourceLabels: []string{"team"}, TargetLabel: "namespace"},
+			{Action: "labeldrop", Regex: "environment|team"},
+		}},
+	} {
+		monitor.Metadata.Labels, monitor.Spec.PodMetricsEndpoints = nil, nil
+		decode(t, resources[name], &monitor)
+		if got := monitor.Metadata.Labels["nais.io/prometheus"]; got != want.prometheus {
+			t.Errorf("%s: nais.io/prometheus = %q, want %q", name, got, want.prometheus)
+		}
+		if monitor.Spec.Selector.MatchLabels["app"] != "v0s-test" {
+			t.Errorf("%s: must select the release's pods: %v", name, monitor.Spec.Selector.MatchLabels)
+		}
+		endpoints := monitor.Spec.PodMetricsEndpoints
+		if len(endpoints) != 1 || endpoints[0].Port != "http" || endpoints[0].Path != "/metrics" {
+			t.Fatalf("%s: expected one /metrics endpoint on the http port: %+v", name, endpoints)
+		}
+		if got := endpoints[0].MetricRelabelings; !slices.EqualFunc(got, want.relabelings, func(a, b relabeling) bool {
+			return a.Action == b.Action && slices.Equal(a.SourceLabels, b.SourceLabels) && a.TargetLabel == b.TargetLabel && a.Regex == b.Regex
+		}) {
+			t.Errorf("%s: metricRelabelings = %+v, want %+v", name, got, want.relabelings)
+		}
 	}
 }
 
@@ -191,7 +252,7 @@ func TestDeploymentConfiguresEmailAttestationIdentities(t *testing.T) {
 					}
 				}
 			}
-			decode(t, render(t, chartDir, tt.overrides...)["Deployment"], &deployment)
+			decode(t, render(t, chartDir, tt.overrides...)["Deployment/v0s-test"], &deployment)
 			env := map[string]string{}
 			for _, e := range deployment.Spec.Template.Spec.Containers[0].Env {
 				env[e.Name] = e.Value
@@ -228,7 +289,7 @@ func TestNetworkPolicyRestrictsCallersAndPermitsInventory(t *testing.T) {
 			}
 		}
 	}
-	decode(t, resources["NetworkPolicy"], &policy)
+	decode(t, resources["NetworkPolicy/v0s-test"], &policy)
 	if len(policy.Spec.Ingress) != 1 || len(policy.Spec.Ingress[0].From) != 1 {
 		t.Fatal("expected only same-namespace ingress")
 	}
@@ -353,7 +414,7 @@ func TestPackagedChartUsesReleaseImageAndKeepsFeature(t *testing.T) {
 			}
 		}
 	}
-	decode(t, resources["Deployment"], &deployment)
+	decode(t, resources["Deployment/v0s-test"], &deployment)
 	containers := deployment.Spec.Template.Spec.Containers
 	if len(containers) != 1 || !strings.HasSuffix(containers[0].Image, ":"+version) {
 		t.Fatalf("packaged chart must use its release image: %v", containers)

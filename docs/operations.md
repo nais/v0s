@@ -259,6 +259,32 @@ phase means from different request cohorts, or treat a missing phase as zero.
 Both histograms use default Prometheus buckets; around one second their p95s are
 coarse estimates. Use sum/count deltas for windowed means.
 
+### Tenant metrics
+
+The chart ships two PodMonitors on the same `/metrics` endpoint. The management
+cluster's Alloy ([`features/alloy`](https://github.com/nais/helm-charts/blob/main/features/alloy/templates/config.yaml)
+in nais/helm-charts) routes them by the `nais.io/prometheus` label:
+
+- `v0s` (`nais.io/prometheus: nais`): every metric above, written to the `nais`
+  Mimir tenant. This is what the Grafana dashboard reads. Alloy selects every
+  PodMonitor in `nais-system` not labelled `tenant`, so the `nais` value only
+  makes the routing explicit.
+- `v0s-tenant` (`nais.io/prometheus: tenant`): only `nais_workload_vulnerabilities`
+  and `nais_workload_vulnerabilities_kev`, written to the `tenant` Mimir tenant
+  so teams can alert on their own workloads. Alloy keeps only series with a
+  non-empty `k8s_cluster_name`, which this chart sets: `environment` becomes
+  `k8s_cluster_name` and `team` becomes `namespace`, replacing the operator's
+  `nais-system`; the original `environment` and `team` labels are dropped.
+  Tenant series are therefore `nais_workload_vulnerabilities{k8s_cluster_name,namespace,workload,severity}`
+  and `nais_workload_vulnerabilities_kev{k8s_cluster_name,namespace,workload}`,
+  plus the scrape's `job="nais-system/v0s-tenant"`, `pod` and `instance`.
+
+Tenant series keep `pod` and `instance`, because each replica exports its own
+copy and dropping them would make replicas collide. Do not `sum` across them:
+that multiplies counts by the replica count. Aggregate away the replica first,
+for example `max without (pod, instance) (nais_workload_vulnerabilities)`, and
+note that replicas can briefly differ after a refresh.
+
 Use loop logs as well as metrics to investigate stalled inventory, growing scan
 backlogs, old DBs, failed fetches and enrichment failures. The API exposes
 unresolved references, image status and errors; these are coverage information,
@@ -272,7 +298,9 @@ not a client-side freshness protocol.
 In [management Grafana](https://monitoring.nais.io/d/v0s), select only the tenant's
 `*-metrics` datasource, such as `nav-metrics` or `ssb-metrics`. NAV is the default.
 All panels use `k8s_cluster_name="management"` and `job="nais-system/v0s"`;
-there are no cluster, scrape-job or replica selectors.
+there are no cluster, scrape-job or replica selectors. The tenant copies go
+to the separate `tenant` Mimir tenant and carry `job="nais-system/v0s-tenant"`,
+so they do not appear here.
 
 The [handbook's Git Sync setup](https://handbook.nais.io/technical/observability/#grafana-dashboards)
 requires this repository to be accessible to the `grafana-git-sync` GitHub App.

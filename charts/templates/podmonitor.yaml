@@ -4,6 +4,7 @@ metadata:
   name: {{ .Release.Name }}
   labels:
     app: {{ .Release.Name }}
+    nais.io/prometheus: nais
 spec:
   selector:
     matchLabels:
@@ -13,3 +14,32 @@ spec:
       path: /metrics
       interval: 1m
       scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ .Release.Name }}-tenant
+  labels:
+    app: {{ .Release.Name }}
+    nais.io/prometheus: tenant
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 1m
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels: [__name__]
+          regex: 'nais_workload_vulnerabilities(_kev)?'
+        - action: replace
+          sourceLabels: [environment]
+          targetLabel: k8s_cluster_name
+        - action: replace
+          sourceLabels: [team]
+          targetLabel: namespace
+        - action: labeldrop
+          regex: 'environment|team'
