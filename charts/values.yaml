@@ -40,6 +40,12 @@ database:
   runtimeSecretName: ""
   migrationSecretName: ""
 
+# Tenant metrics use the Nais environment as k8s_cluster_name. Where a cluster's
+# Fasit name differs from its environment name, map it back so team alert rules
+# match. Same value and format as nais-api: <cluster>:<environment>,...
+# Nav: "dev:dev-gcp,prod:prod-gcp". Empty keeps the environment name.
+replaceEnvironmentNames: ""
+
 github:
   organizations:
     - nais

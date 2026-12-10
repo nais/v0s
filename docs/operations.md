@@ -282,12 +282,16 @@ in nais/helm-charts) routes them by the `nais.io/prometheus` label:
   plus the scrape's `job="nais-system/v0s-tenant"`, `pod` and `instance`.
 
 A team's `PrometheusRule` is evaluated with an extra matcher,
-`k8s_cluster_name="<the rule's cluster>"`, using the cluster's Fasit environment
-name. A rule therefore only sees workloads in its own cluster, and only when
-that Fasit name equals the Nais API environment name v0s exports. Compare
+`k8s_cluster_name="<the rule's cluster>"`, using the cluster's Fasit name. Alloy
+overwrites any `k8s_cluster_name` matcher the rule sets itself, so a rule only
+sees workloads in its own cluster. Where a cluster's Fasit name differs from its
+Nais environment name, set `replaceEnvironmentNames` to the same value as
+nais-api (`<cluster>:<environment>,...`; Nav: `dev:dev-gcp,prod:prod-gcp`) so
+`k8s_cluster_name` carries the cluster name. Without it, rules in those clusters
+match nothing. Grafana-managed alerts get no extra matcher. To check, compare
 `count by (k8s_cluster_name) (up)` with
 `count by (k8s_cluster_name) (nais_workload_vulnerabilities)` in the tenant
-datasource before relying on these alerts.
+datasource.
 
 Tenant series keep `pod` and `instance`, because each replica exports its own
 copy and dropping them would make replicas collide. Do not `sum` across them:
