@@ -41,3 +41,16 @@ spec:
         - action: replace
           sourceLabels: [team]
           targetLabel: namespace
+        {{- range splitList "," .Values.replaceEnvironmentNames }}
+        {{- if . }}
+        {{- $names := splitList ":" . }}
+        {{- if ne (len $names) 2 }}
+        {{- fail (printf "replaceEnvironmentNames: %q is not cluster:environment" .) }}
+        {{- end }}
+        - action: replace
+          sourceLabels: [environment]
+          regex: {{ index $names 1 | quote }}
+          targetLabel: k8s_cluster_name
+          replacement: {{ index $names 0 | quote }}
+        {{- end }}
+        {{- end }}

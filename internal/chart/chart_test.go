@@ -226,6 +226,44 @@ func TestPodMonitorsRouteVulnerabilityMetricsToTenant(t *testing.T) {
 	}
 }
 
+func TestTenantPodMonitorMapsEnvironmentsToClusterNames(t *testing.T) {
+	t.Parallel()
+	resources := render(t, chartDir, "--set-string", `replaceEnvironmentNames=dev:dev-gcp\,prod:prod-gcp`)
+	type relabeling struct {
+		Action       string
+		SourceLabels []string `yaml:"sourceLabels"`
+		TargetLabel  string   `yaml:"targetLabel"`
+		Regex        string
+		Replacement  string
+	}
+	var monitor struct {
+		Spec struct {
+			PodMetricsEndpoints []struct {
+				MetricRelabelings []relabeling `yaml:"metricRelabelings"`
+			} `yaml:"podMetricsEndpoints"`
+		}
+	}
+	decode(t, resources["PodMonitor/v0s-test-tenant"], &monitor)
+	got := monitor.Spec.PodMetricsEndpoints[0].MetricRelabelings
+	// The mappings must follow the generic environment copy, or it would overwrite them.
+	want := []relabeling{
+		{Action: "replace", SourceLabels: []string{"environment"}, Regex: "dev-gcp", TargetLabel: "k8s_cluster_name", Replacement: "dev"},
+		{Action: "replace", SourceLabels: []string{"environment"}, Regex: "prod-gcp", TargetLabel: "k8s_cluster_name", Replacement: "prod"},
+	}
+	if len(got) < len(want) || !slices.EqualFunc(got[len(got)-len(want):], want, func(a, b relabeling) bool {
+		return a.Action == b.Action && slices.Equal(a.SourceLabels, b.SourceLabels) && a.Regex == b.Regex &&
+			a.TargetLabel == b.TargetLabel && a.Replacement == b.Replacement
+	}) {
+		t.Fatalf("expected environment mappings last: got %+v", got)
+	}
+
+	out, err := exec.CommandContext(t.Context(), "helm", "template", "v0s", chartDir,
+		"-f", filepath.Join(chartDir, "ci/test-values.yaml"), "--set-string", "replaceEnvironmentNames=dev-gcp").CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "is not cluster:environment") {
+		t.Fatalf("expected a malformed mapping to be rejected, got %v\n%s", err, out)
+	}
+}
+
 func TestDeploymentConfiguresEmailAttestationIdentities(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {

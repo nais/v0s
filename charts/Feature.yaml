@@ -74,6 +74,12 @@ values:
     config:
       type: string
 
+  replaceEnvironmentNames:
+    displayName: Replace environment names
+    description: Cluster names for tenant metrics where they differ from environment names. Same value as nais-api. Format `cluster1:environment1,cluster2:environment2`
+    config:
+      type: string
+
   github.organizations:
     displayName: Trusted GitHub organizations
     description: Only SBOM attestations signed by workflows in these organizations are accepted.
