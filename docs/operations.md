@@ -272,12 +272,22 @@ in nais/helm-charts) routes them by the `nais.io/prometheus` label:
 - `v0s-tenant` (`nais.io/prometheus: tenant`): only `nais_workload_vulnerabilities`
   and `nais_workload_vulnerabilities_kev`, written to the `tenant` Mimir tenant
   so teams can alert on their own workloads. Alloy keeps only series with a
-  non-empty `k8s_cluster_name`, which this chart sets: `environment` becomes
-  `k8s_cluster_name` and `team` becomes `namespace`, replacing the operator's
-  `nais-system`; the original `environment` and `team` labels are dropped.
-  Tenant series are therefore `nais_workload_vulnerabilities{k8s_cluster_name,namespace,workload,severity}`
-  and `nais_workload_vulnerabilities_kev{k8s_cluster_name,namespace,workload}`,
+  non-empty `k8s_cluster_name`, which this chart sets: `environment` is copied
+  to `k8s_cluster_name` and `team` to `namespace`, replacing the operator's
+  `nais-system`. `environment` and `team` are kept, because the
+  [Nais alerting guide](https://github.com/nais/doc/blob/main/docs/services/vulnerabilities/how-to/alert-on-vulnerabilities.md)
+  tells teams to select on them. Tenant series are therefore
+  `nais_workload_vulnerabilities{environment,team,k8s_cluster_name,namespace,workload,severity}`
+  and `nais_workload_vulnerabilities_kev{environment,team,k8s_cluster_name,namespace,workload}`,
   plus the scrape's `job="nais-system/v0s-tenant"`, `pod` and `instance`.
+
+A team's `PrometheusRule` is evaluated with an extra matcher,
+`k8s_cluster_name="<the rule's cluster>"`, using the cluster's Fasit environment
+name. A rule therefore only sees workloads in its own cluster, and only when
+that Fasit name equals the Nais API environment name v0s exports. Compare
+`count by (k8s_cluster_name) (up)` with
+`count by (k8s_cluster_name) (nais_workload_vulnerabilities)` in the tenant
+datasource before relying on these alerts.
 
 Tenant series keep `pod` and `instance`, because each replica exports its own
 copy and dropping them would make replicas collide. Do not `sum` across them:

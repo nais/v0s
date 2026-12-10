@@ -204,7 +204,6 @@ func TestPodMonitorsRouteVulnerabilityMetricsToTenant(t *testing.T) {
 			{Action: "keep", SourceLabels: []string{"__name__"}, Regex: "nais_workload_vulnerabilities(_kev)?"},
 			{Action: "replace", SourceLabels: []string{"environment"}, TargetLabel: "k8s_cluster_name"},
 			{Action: "replace", SourceLabels: []string{"team"}, TargetLabel: "namespace"},
-			{Action: "labeldrop", Regex: "environment|team"},
 		}},
 	} {
 		monitor.Metadata.Labels, monitor.Spec.PodMetricsEndpoints = nil, nil

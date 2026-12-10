@@ -41,5 +41,3 @@ spec:
         - action: replace
           sourceLabels: [team]
           targetLabel: namespace
-        - action: labeldrop
-          regex: 'environment|team'

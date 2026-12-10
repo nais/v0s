@@ -129,9 +129,9 @@ Se [verifiseringsmetoden](verification.md#findings-and-coverage).
 3. **Bevar eller avvikle varsler eksplisitt.** `nais_workload_vulnerabilities`
    og `nais_workload_vulnerabilities_kev` er videreført med nye labels, så eksisterende
    varsler må skrives om. Telle-/suppression-semantikk og oppdateringsforsinkelse
-   står i [drift](operations.md#health-and-diagnostics). I tenantens Prometheus
-   heter labelene `k8s_cluster_name` og `namespace` i stedet for `environment`
-   og `team`; se [tenant-metrikker](operations.md#tenant-metrics).
+   står i [drift](operations.md#health-and-diagnostics). I tenantens Mimir har
+   seriene i tillegg `k8s_cluster_name` og `namespace`, og en teams varselregel
+   ser bare workloads i sitt eget kluster; se [tenant-metrikker](operations.md#tenant-metrics).
    Dokumenter videre skjebne for `nais_workload_vulnerabilities_priority` og
    `nais_workload_risk_score`.
 4. **Migrer vurderinger bevisst.** Ikke gjør `IN_TRIAGE`, `RESOLVED` eller
