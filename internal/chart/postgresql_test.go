@@ -1,9 +1,6 @@
 package chart_test
 
 import (
-	"bytes"
-	"errors"
-	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -20,26 +17,7 @@ func renderWithPostgreSQL(t *testing.T, chart string, overrides ...string) map[s
 		"-f", filepath.Join(chartDir, "ci/test-values.yaml"),
 		"-f", filepath.Join(chartDir, "ci/postgresql-values.yaml")}
 	args = append(args, overrides...)
-	dec := yaml.NewDecoder(bytes.NewReader(helm(t, args...)))
-	resources := make(map[string]yaml.Node)
-	for {
-		var node yaml.Node
-		if err := dec.Decode(&node); errors.Is(err, io.EOF) {
-			return resources
-		} else if err != nil {
-			t.Fatal(err)
-		}
-		var resource struct {
-			Kind     string
-			Metadata struct{ Name string }
-		}
-		decode(t, node, &resource)
-		key := resource.Kind + "/" + resource.Metadata.Name
-		if _, exists := resources[key]; exists {
-			t.Fatalf("duplicate resource %s", key)
-		}
-		resources[key] = node
-	}
+	return decodeResources(t, helm(t, args...))
 }
 
 func TestChartProvisionsRetainedDatabaseAndConnectsToIt(t *testing.T) {
