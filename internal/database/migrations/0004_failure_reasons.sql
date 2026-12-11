@@ -1,5 +1,3 @@
-SET LOCAL lock_timeout = '5s';
-
 -- failure_error is the error failure_reason was recorded with. The reason only counts while
 -- error still equals it: an older binary changes error without touching either column.
 ALTER TABLE images
