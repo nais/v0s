@@ -2,12 +2,14 @@ package database_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/nais/v0s/internal/database"
 	"github.com/nais/v0s/internal/database/databasetest"
 	"github.com/nais/v0s/internal/v0s"
@@ -274,6 +276,25 @@ func TestMigrateFailureReasons(t *testing.T) {
 	db.Close()
 	if err := database.Migrate(ctx, url); err != nil {
 		t.Fatal(err)
+	}
+	var unvalidated int
+	if err := conn.QueryRow(ctx, `
+		SELECT count(*) FROM pg_constraint
+		WHERE conname IN ('images_failure_reason', 'workloads_resolve_failure_reason',
+		                  'workloads_resolve_failure_reason_error')
+		  AND NOT convalidated`).Scan(&unvalidated); err != nil {
+		t.Fatal(err)
+	}
+	if unvalidated != 3 {
+		t.Errorf("unvalidated failure reason constraints = %d, want 3", unvalidated)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE images SET failure_reason = 'typo' WHERE name = 'timed-out'`); err != nil {
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.ConstraintName != "images_failure_reason" {
+			t.Fatalf("updating invalid failure reason: %v", err)
+		}
+	} else {
+		t.Fatal("invalid failure reason accepted")
 	}
 	got := map[string]string{}
 	rows, err := conn.Query(ctx, `SELECT name, error, failure_reason, failure_error FROM images`)
