@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -35,6 +36,9 @@ const (
 	fetchTimeout    = 2 * time.Minute
 	retryMissing    = 30 * time.Minute
 	retryFailed     = 30 * time.Minute
+	// A first timeout in a row retries sooner, at random so timed-out images spread out.
+	retryTimeoutMin = 3 * time.Minute
+	retryTimeoutMax = 5 * time.Minute
 	retryLoop       = 5 * time.Minute
 
 	// Verification details can name the signer's email address, so they are only logged.
@@ -175,25 +179,35 @@ func (r *Reconciler) fetchDue(ctx context.Context, timeout time.Duration) error 
 // outcome could not be recorded.
 func (r *Reconciler) fetchOne(ctx context.Context, img v0s.Image, timeout time.Duration) error {
 	// Bound the whole registry/verification attempt, including format fallback.
-	// Persist a local timeout with the parent context so it gets normal backoff.
 	fetchCtx, cancel := context.WithTimeout(ctx, timeout)
 	doc, err := r.Fetcher.Fetch(fetchCtx, img.Ref())
-	if fetchCtx.Err() != nil {
-		err = fetchCtx.Err()
-	}
+	// Deadlines inside the fetcher are ordinary failures, not timeouts.
+	timedOut := err != nil && errors.Is(fetchCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 	cancel()
 	if ctx.Err() != nil {
 		return nil // the image stays due
 	}
 	switch {
+	case timedOut:
+		r.Metrics.fetches.WithLabelValues("error").Inc()
+		r.Log.With("image", img.Ref(), "err", err).Warn("fetching SBOM timed out")
+		delay := retryFailed
+		if img.FailureReason != v0s.ImageFailureSBOMFetchTimeout {
+			delay = retryTimeoutMin + rand.N(retryTimeoutMax-retryTimeoutMin)
+		}
+		msg := fmt.Sprintf("timed out after %s", timeout)
+		if !errors.Is(err, attest.ErrNotFound) {
+			msg += ": " + err.Error()
+		}
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchTimeout, msg, time.Now().Add(delay))
 	case errors.Is(err, attest.ErrNotFound):
 		r.Metrics.fetches.WithLabelValues("not_found").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Info("no trusted SBOM attestation")
-		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMMissing, missingMessage, time.Now().Add(retryMissing))
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMMissing, v0s.ImageFailureNone, missingMessage, time.Now().Add(retryMissing))
 	case err != nil:
 		r.Metrics.fetches.WithLabelValues("error").Inc()
 		r.Log.With("image", img.Ref(), "err", err).Warn("fetching SBOM")
-		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, err.Error(), time.Now().Add(retryFailed))
+		err = r.DB.RecordSBOMFailure(ctx, img.ID, v0s.SBOMFailed, v0s.ImageFailureSBOMFetchFailed, err.Error(), time.Now().Add(retryFailed))
 	default:
 		r.Metrics.fetches.WithLabelValues("found").Inc()
 		err = r.DB.StoreSBOM(ctx, img.ID, doc)

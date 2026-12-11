@@ -92,7 +92,7 @@ func suppressionToProto(s database.Suppression) *v0sv1.Suppression {
 		ImageName:       s.ImageName,
 		PackageKey:      s.Package,
 		VulnerabilityId: s.VulnerabilityID,
-		State:           v0sv1.SuppressionState(v0sv1.SuppressionState_value["SUPPRESSION_STATE_"+strings.ToUpper(s.State)]),
+		State:           enumValue[v0sv1.SuppressionState](v0sv1.SuppressionState_value, "SUPPRESSION_STATE_", s.State),
 		Detail:          s.Detail,
 		UpdatedBy:       s.UpdatedBy,
 		UpdatedAt:       timestamp(s.UpdatedAt),

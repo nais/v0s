@@ -194,6 +194,16 @@ server before running migrations. Do not roll back to a binary that expects the
 old schema after applying it; use a forward fix or restore a pre-migration
 backup. Other advisory data and workload assessments are unchanged.
 
+Migration 0004 adds image and workload failure reasons without backfilling
+existing image rows. Existing errors and retry times are unchanged. Image
+failure reasons stay unspecified until a later fetch or scan records a failure.
+Workload resolve reasons stay unspecified until the next inventory sync, within
+about a minute. An older binary refuses to start on the migrated schema, so roll
+back as for 0003: forward fix or restore a backup. If an
+older process is still running when the migration applies, a reason is only
+returned while the image's error is the one it was recorded with, so a reason
+that process left behind is not returned.
+
 ## Health and diagnostics
 
 `GET /healthz` checks only database connectivity. It does not establish that
@@ -365,12 +375,18 @@ OOMs, database replication and recovery.
   Credential resolution uses the service context: cached token sources must
   survive individual fetches. External credential helpers have their own timeout
   behavior and are not force-stopped by the per-image deadline.
-- Missing attestations and failed fetches, including local timeouts, are retried
-  after 30 minutes. This also applies to rejected attestations classified as
-  missing, so late attestations and signing-policy changes are checked sooner.
-  Existing recorded retry times are unchanged by upgrades or restarts; the
-  shorter backoff applies after the next fetch attempt. Shutdown cancellation
+- A fetch that hits the per-image deadline is a fetch timeout. The first one in
+  a row is retried after a random delay of 3–5 minutes; a second one in a row
+  waits 30 minutes. Deadlines inside the fetcher, such as a credential helper's,
+  are ordinary failures.
+- Other failed fetches and missing attestations are retried after 30 minutes.
+  This also applies to rejected attestations classified as missing, so late
+  attestations and signing-policy changes are checked sooner. Existing recorded
+  retry times are unchanged by upgrades or restarts. Shutdown cancellation
   leaves the image due without recording a failure.
+- The API returns `failureReason` and `nextFetchAt` on images and
+  `resolveFailureReason` on workloads, so clients can explain a failure without
+  parsing `error` or `resolveError`, which keep the raw cause.
 - Failed loops retry after the shorter of their normal interval and 5 minutes.
 - A recorded scan failure is not retried until a newer DB is loaded. Previous
   findings are kept; an already scanned image stays `SCANNED` with an error.

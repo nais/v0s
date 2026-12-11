@@ -113,7 +113,7 @@ func (db *DB) ListWorkloadOverview(ctx context.Context, selection WorkloadFilter
 	}
 	limit := page.limit()
 	rows, err := tx.Query(ctx, query+`
-		SELECT w.environment, w.team, w.name, w.image_reference, w.resolve_error, `+imageColumns+`,
+		SELECT w.environment, w.team, w.name, w.image_reference, w.resolve_error, w.resolve_failure_reason, `+imageColumns+`,
 			w.finding_count, w.unique_count, w.kev_count, w.critical, w.high, w.medium, w.low, w.unknown
 		FROM overview w LEFT JOIN images i ON i.id = w.image_id
 		WHERE `+seek+` ORDER BY w.environment, w.team, w.name LIMIT `+args.add(limit+1), args...)
@@ -124,7 +124,7 @@ func (db *DB) ListWorkloadOverview(ctx context.Context, selection WorkloadFilter
 		var v WorkloadOverview
 		var img imageScan
 		w, c := &v.Workload, &v.Counts
-		dest := []any{&w.Environment, &w.Team, &w.Name, &w.ImageReference, &w.ResolveError}
+		dest := []any{&w.Environment, &w.Team, &w.Name, &w.ImageReference, &w.ResolveError, &w.ResolveFailureReason}
 		dest = append(dest, img.dest()...)
 		dest = append(dest, &c.FindingCount, &c.UniqueVulnerabilityCount, &c.UniqueKEVVulnerabilityCount,
 			&c.SeverityCounts.Critical, &c.SeverityCounts.High, &c.SeverityCounts.Medium, &c.SeverityCounts.Low, &c.SeverityCounts.Unknown)

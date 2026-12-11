@@ -38,7 +38,22 @@ type Image struct {
 	ScannedDBVersion time.Time // zero if never scanned
 	// Error says why the last fetch or, once fetched, the last scan failed.
 	Error string
+	// FailureReason is empty when nothing failed or the attestation is only missing.
+	FailureReason ImageFailureReason
+	// NextFetchAt is when a missing or failed fetch is retried; zero otherwise.
+	NextFetchAt time.Time
 }
+
+// ImageFailureReason is the step that failed for an image.
+type ImageFailureReason string
+
+// Image failure reasons.
+const (
+	ImageFailureNone             ImageFailureReason = ""
+	ImageFailureSBOMFetchTimeout ImageFailureReason = "sbom_fetch_timeout"
+	ImageFailureSBOMFetchFailed  ImageFailureReason = "sbom_fetch_failed"
+	ImageFailureScanFailed       ImageFailureReason = "scan_failed"
+)
 
 // Ref returns the image reference by digest, e.g. "repo/name@sha256:…".
 func (i Image) Ref() string { return i.Name + "@" + i.Digest }
@@ -81,11 +96,23 @@ type WorkloadImage struct {
 	// Reference is the image as deployed, e.g. "ghcr.io/navikt/app:1.2.3".
 	Reference string
 	// ImageName and Digest identify the image Reference resolved to. Both are empty if it could
-	// not be resolved, and ResolveError says why.
-	ImageName    string
-	Digest       string
-	ResolveError string
+	// not be resolved, and ResolveError and ResolveFailureReason say why.
+	ImageName            string
+	Digest               string
+	ResolveError         string
+	ResolveFailureReason ResolveFailureReason
 }
+
+// ResolveFailureReason is why a workload's image reference could not be resolved.
+type ResolveFailureReason string
+
+// Resolve failure reasons.
+const (
+	ResolveFailureNone             ResolveFailureReason = ""
+	ResolveFailureInvalidReference ResolveFailureReason = "invalid_reference"
+	ResolveFailureLookupTimeout    ResolveFailureReason = "lookup_timeout"
+	ResolveFailureLookupFailed     ResolveFailureReason = "lookup_failed"
+)
 
 // Component is a package listed in an SBOM.
 type Component struct {

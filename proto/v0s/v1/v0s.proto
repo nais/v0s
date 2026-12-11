@@ -80,6 +80,28 @@ enum SuppressionState {
   SUPPRESSION_STATE_ACCEPTED_RISK = 3;
 }
 
+// Which step failed for an image. Image.error has the raw cause.
+enum ImageFailureReason {
+  // Nothing failed, or the image only lacks an attested SBOM; see status.
+  IMAGE_FAILURE_REASON_UNSPECIFIED = 0;
+  // Retried at next_fetch_at.
+  IMAGE_FAILURE_REASON_SBOM_FETCH_TIMEOUT = 1;
+  // Retried at next_fetch_at.
+  IMAGE_FAILURE_REASON_SBOM_FETCH_FAILED = 2;
+  // Retried when a newer vulnerability DB is loaded.
+  IMAGE_FAILURE_REASON_SCAN_FAILED = 3;
+}
+
+// Why a workload's image could not be resolved. Workload.resolve_error has the raw cause.
+// Lookups are retried on the next inventory sync.
+enum ResolveFailureReason {
+  RESOLVE_FAILURE_REASON_UNSPECIFIED = 0;
+  // No image, or the reference cannot be parsed.
+  RESOLVE_FAILURE_REASON_INVALID_REFERENCE = 1;
+  RESOLVE_FAILURE_REASON_LOOKUP_TIMEOUT = 2;
+  RESOLVE_FAILURE_REASON_LOOKUP_FAILED = 3;
+}
+
 message Image {
   reserved 3, 4, 6, 7;
   reserved "scanned_db_version";
@@ -89,6 +111,9 @@ message Image {
   // Why the last fetch or scan failed. Also set on a SCANNED image whose rescan with a newer
   // vulnerability DB failed; its findings are still those of the last successful scan.
   string error = 9;
+  ImageFailureReason failure_reason = 10;
+  // When a missing or failed SBOM fetch is retried. Unset otherwise.
+  google.protobuf.Timestamp next_fetch_at = 11;
   google.protobuf.Timestamp scanned_at = 5;
 }
 
@@ -102,6 +127,7 @@ message Workload {
   // The image image_reference resolved to. Unset if it could not be resolved; see resolve_error.
   Image image = 4;
   string resolve_error = 6;
+  ResolveFailureReason resolve_failure_reason = 8;
   // Present only when ListWorkloadsRequest.overview is supplied.
   WorkloadFindingCounts finding_counts = 7;
 }

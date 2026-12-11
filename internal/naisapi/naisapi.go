@@ -21,8 +21,8 @@ import (
 const (
 	// listTimeout bounds the call to Nais API.
 	listTimeout = time.Minute
-	// resolveTimeout bounds one registry lookup, so that a hanging registry cannot stall the sync.
-	resolveTimeout = 30 * time.Second
+	// defaultResolveTimeout bounds one registry lookup, so that a hanging registry cannot stall the sync.
+	defaultResolveTimeout = 30 * time.Second
 	// resolveConcurrency bounds concurrent registry requests.
 	resolveConcurrency = 8
 )
@@ -35,6 +35,9 @@ type Resolver interface {
 // Inventory reads workload images from Nais API. It resolves each tag once, and is not safe
 // for concurrent use.
 type Inventory struct {
+	// ResolveTimeout bounds one registry lookup.
+	ResolveTimeout time.Duration
+
 	client   protoapi.WorkloadsClient
 	resolver Resolver
 	log      *slog.Logger
@@ -43,7 +46,7 @@ type Inventory struct {
 
 // New returns an Inventory that lists workloads through client.
 func New(client protoapi.WorkloadsClient, resolver Resolver, log *slog.Logger) *Inventory {
-	return &Inventory{client: client, resolver: resolver, log: log, digests: map[string]string{}}
+	return &Inventory{ResolveTimeout: defaultResolveTimeout, client: client, resolver: resolver, log: log, digests: map[string]string{}}
 }
 
 // Snapshot returns the complete set of workload images in each environment Nais API has
@@ -87,8 +90,13 @@ func (inv *Inventory) Snapshot(ctx context.Context) (map[string][]v0s.WorkloadIm
 			switch {
 			case err != nil:
 				wi.ResolveError = err.Error()
+				wi.ResolveFailureReason = v0s.ResolveFailureInvalidReference
 			case errs[ref.Name()] != nil:
 				wi.ResolveError = errs[ref.Name()].Error()
+				wi.ResolveFailureReason = v0s.ResolveFailureLookupFailed
+				if errors.As(errs[ref.Name()], new(lookupTimeout)) {
+					wi.ResolveFailureReason = v0s.ResolveFailureLookupTimeout
+				}
 			default:
 				wi.ImageName = repository(ref.Context())
 				wi.Digest = ref.Identifier()
@@ -119,6 +127,11 @@ func repository(r name.Repository) string {
 	return r.Name()
 }
 
+// lookupTimeout wraps the error of a lookup that ran out of its own time.
+type lookupTimeout struct{ error }
+
+func (e lookupTimeout) Unwrap() error { return e.error }
+
 // resolve returns the digest of every tag it can, and the error of every tag it cannot. A tag
 // is looked up in the registry once and its digest kept while the tag is in use, so a tag moved
 // in the registry is not noticed. A failed lookup is retried on the next call.
@@ -139,13 +152,17 @@ func (inv *Inventory) resolve(ctx context.Context, tags []name.Tag) (map[string]
 		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			resolveCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
+			resolveCtx, cancel := context.WithTimeout(ctx, inv.ResolveTimeout)
 			digest, err := inv.resolver.Digest(resolveCtx, tag)
+			timedOut := err != nil && errors.Is(resolveCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 			cancel()
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
 				inv.log.With("image", key, "err", err).Warn("resolving image tag")
+				if timedOut {
+					err = lookupTimeout{err}
+				}
 				errs[key] = fmt.Errorf("resolving %s: %w", key, err)
 				return
 			}

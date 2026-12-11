@@ -192,6 +192,118 @@ func (SuppressionState) EnumDescriptor() ([]byte, []int) {
 	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{2}
 }
 
+// Which step failed for an image. Image.error has the raw cause.
+type ImageFailureReason int32
+
+const (
+	// Nothing failed, or the image only lacks an attested SBOM; see status.
+	ImageFailureReason_IMAGE_FAILURE_REASON_UNSPECIFIED ImageFailureReason = 0
+	// Retried at next_fetch_at.
+	ImageFailureReason_IMAGE_FAILURE_REASON_SBOM_FETCH_TIMEOUT ImageFailureReason = 1
+	// Retried at next_fetch_at.
+	ImageFailureReason_IMAGE_FAILURE_REASON_SBOM_FETCH_FAILED ImageFailureReason = 2
+	// Retried when a newer vulnerability DB is loaded.
+	ImageFailureReason_IMAGE_FAILURE_REASON_SCAN_FAILED ImageFailureReason = 3
+)
+
+// Enum value maps for ImageFailureReason.
+var (
+	ImageFailureReason_name = map[int32]string{
+		0: "IMAGE_FAILURE_REASON_UNSPECIFIED",
+		1: "IMAGE_FAILURE_REASON_SBOM_FETCH_TIMEOUT",
+		2: "IMAGE_FAILURE_REASON_SBOM_FETCH_FAILED",
+		3: "IMAGE_FAILURE_REASON_SCAN_FAILED",
+	}
+	ImageFailureReason_value = map[string]int32{
+		"IMAGE_FAILURE_REASON_UNSPECIFIED":        0,
+		"IMAGE_FAILURE_REASON_SBOM_FETCH_TIMEOUT": 1,
+		"IMAGE_FAILURE_REASON_SBOM_FETCH_FAILED":  2,
+		"IMAGE_FAILURE_REASON_SCAN_FAILED":        3,
+	}
+)
+
+func (x ImageFailureReason) Enum() *ImageFailureReason {
+	p := new(ImageFailureReason)
+	*p = x
+	return p
+}
+
+func (x ImageFailureReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ImageFailureReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_v0s_v1_v0s_proto_enumTypes[3].Descriptor()
+}
+
+func (ImageFailureReason) Type() protoreflect.EnumType {
+	return &file_v0s_v1_v0s_proto_enumTypes[3]
+}
+
+func (x ImageFailureReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ImageFailureReason.Descriptor instead.
+func (ImageFailureReason) EnumDescriptor() ([]byte, []int) {
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{3}
+}
+
+// Why a workload's image could not be resolved. Workload.resolve_error has the raw cause.
+// Lookups are retried on the next inventory sync.
+type ResolveFailureReason int32
+
+const (
+	ResolveFailureReason_RESOLVE_FAILURE_REASON_UNSPECIFIED ResolveFailureReason = 0
+	// No image, or the reference cannot be parsed.
+	ResolveFailureReason_RESOLVE_FAILURE_REASON_INVALID_REFERENCE ResolveFailureReason = 1
+	ResolveFailureReason_RESOLVE_FAILURE_REASON_LOOKUP_TIMEOUT    ResolveFailureReason = 2
+	ResolveFailureReason_RESOLVE_FAILURE_REASON_LOOKUP_FAILED     ResolveFailureReason = 3
+)
+
+// Enum value maps for ResolveFailureReason.
+var (
+	ResolveFailureReason_name = map[int32]string{
+		0: "RESOLVE_FAILURE_REASON_UNSPECIFIED",
+		1: "RESOLVE_FAILURE_REASON_INVALID_REFERENCE",
+		2: "RESOLVE_FAILURE_REASON_LOOKUP_TIMEOUT",
+		3: "RESOLVE_FAILURE_REASON_LOOKUP_FAILED",
+	}
+	ResolveFailureReason_value = map[string]int32{
+		"RESOLVE_FAILURE_REASON_UNSPECIFIED":       0,
+		"RESOLVE_FAILURE_REASON_INVALID_REFERENCE": 1,
+		"RESOLVE_FAILURE_REASON_LOOKUP_TIMEOUT":    2,
+		"RESOLVE_FAILURE_REASON_LOOKUP_FAILED":     3,
+	}
+)
+
+func (x ResolveFailureReason) Enum() *ResolveFailureReason {
+	p := new(ResolveFailureReason)
+	*p = x
+	return p
+}
+
+func (x ResolveFailureReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ResolveFailureReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_v0s_v1_v0s_proto_enumTypes[4].Descriptor()
+}
+
+func (ResolveFailureReason) Type() protoreflect.EnumType {
+	return &file_v0s_v1_v0s_proto_enumTypes[4]
+}
+
+func (x ResolveFailureReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ResolveFailureReason.Descriptor instead.
+func (ResolveFailureReason) EnumDescriptor() ([]byte, []int) {
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{4}
+}
+
 type SuppressedFilter int32
 
 const (
@@ -229,11 +341,11 @@ func (x SuppressedFilter) String() string {
 }
 
 func (SuppressedFilter) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[3].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[5].Descriptor()
 }
 
 func (SuppressedFilter) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[3]
+	return &file_v0s_v1_v0s_proto_enumTypes[5]
 }
 
 func (x SuppressedFilter) Number() protoreflect.EnumNumber {
@@ -242,7 +354,7 @@ func (x SuppressedFilter) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SuppressedFilter.Descriptor instead.
 func (SuppressedFilter) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{3}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{5}
 }
 
 // Traversal relative to page_token, independently of order_by presentation.
@@ -280,11 +392,11 @@ func (x PageDirection) String() string {
 }
 
 func (PageDirection) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[4].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[6].Descriptor()
 }
 
 func (PageDirection) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[4]
+	return &file_v0s_v1_v0s_proto_enumTypes[6]
 }
 
 func (x PageDirection) Number() protoreflect.EnumNumber {
@@ -293,7 +405,7 @@ func (x PageDirection) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PageDirection.Descriptor instead.
 func (PageDirection) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{4}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{6}
 }
 
 type ForwardOutcome int32
@@ -335,11 +447,11 @@ func (x ForwardOutcome) String() string {
 }
 
 func (ForwardOutcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[5].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[7].Descriptor()
 }
 
 func (ForwardOutcome) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[5]
+	return &file_v0s_v1_v0s_proto_enumTypes[7]
 }
 
 func (x ForwardOutcome) Number() protoreflect.EnumNumber {
@@ -348,7 +460,7 @@ func (x ForwardOutcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ForwardOutcome.Descriptor instead.
 func (ForwardOutcome) EnumDescriptor() ([]byte, []int) {
-	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{5}
+	return file_v0s_v1_v0s_proto_rawDescGZIP(), []int{7}
 }
 
 type FindingOrderBy_Field int32
@@ -388,11 +500,11 @@ func (x FindingOrderBy_Field) String() string {
 }
 
 func (FindingOrderBy_Field) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[6].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[8].Descriptor()
 }
 
 func (FindingOrderBy_Field) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[6]
+	return &file_v0s_v1_v0s_proto_enumTypes[8]
 }
 
 func (x FindingOrderBy_Field) Number() protoreflect.EnumNumber {
@@ -437,11 +549,11 @@ func (x FindingOrderBy_Direction) String() string {
 }
 
 func (FindingOrderBy_Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[7].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[9].Descriptor()
 }
 
 func (FindingOrderBy_Direction) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[7]
+	return &file_v0s_v1_v0s_proto_enumTypes[9]
 }
 
 func (x FindingOrderBy_Direction) Number() protoreflect.EnumNumber {
@@ -492,11 +604,11 @@ func (x VulnerabilityOrderBy_Field) String() string {
 }
 
 func (VulnerabilityOrderBy_Field) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[8].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[10].Descriptor()
 }
 
 func (VulnerabilityOrderBy_Field) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[8]
+	return &file_v0s_v1_v0s_proto_enumTypes[10]
 }
 
 func (x VulnerabilityOrderBy_Field) Number() protoreflect.EnumNumber {
@@ -541,11 +653,11 @@ func (x VulnerabilityOrderBy_Direction) String() string {
 }
 
 func (VulnerabilityOrderBy_Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[9].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[11].Descriptor()
 }
 
 func (VulnerabilityOrderBy_Direction) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[9]
+	return &file_v0s_v1_v0s_proto_enumTypes[11]
 }
 
 func (x VulnerabilityOrderBy_Direction) Number() protoreflect.EnumNumber {
@@ -599,11 +711,11 @@ func (x CountFindingsRequest_GroupBy) String() string {
 }
 
 func (CountFindingsRequest_GroupBy) Descriptor() protoreflect.EnumDescriptor {
-	return file_v0s_v1_v0s_proto_enumTypes[10].Descriptor()
+	return file_v0s_v1_v0s_proto_enumTypes[12].Descriptor()
 }
 
 func (CountFindingsRequest_GroupBy) Type() protoreflect.EnumType {
-	return &file_v0s_v1_v0s_proto_enumTypes[10]
+	return &file_v0s_v1_v0s_proto_enumTypes[12]
 }
 
 func (x CountFindingsRequest_GroupBy) Number() protoreflect.EnumNumber {
@@ -622,7 +734,10 @@ type Image struct {
 	Status ImageStatus            `protobuf:"varint,8,opt,name=status,proto3,enum=v0s.v1.ImageStatus" json:"status,omitempty"`
 	// Why the last fetch or scan failed. Also set on a SCANNED image whose rescan with a newer
 	// vulnerability DB failed; its findings are still those of the last successful scan.
-	Error         string                 `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	Error         string             `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	FailureReason ImageFailureReason `protobuf:"varint,10,opt,name=failure_reason,json=failureReason,proto3,enum=v0s.v1.ImageFailureReason" json:"failure_reason,omitempty"`
+	// When a missing or failed SBOM fetch is retried. Unset otherwise.
+	NextFetchAt   *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=next_fetch_at,json=nextFetchAt,proto3" json:"next_fetch_at,omitempty"`
 	ScannedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=scanned_at,json=scannedAt,proto3" json:"scanned_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -686,6 +801,20 @@ func (x *Image) GetError() string {
 	return ""
 }
 
+func (x *Image) GetFailureReason() ImageFailureReason {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ImageFailureReason_IMAGE_FAILURE_REASON_UNSPECIFIED
+}
+
+func (x *Image) GetNextFetchAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.NextFetchAt
+	}
+	return nil
+}
+
 func (x *Image) GetScannedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ScannedAt
@@ -702,8 +831,9 @@ type Workload struct {
 	// changes to what an existing tag points to are not tracked.
 	ImageReference string `protobuf:"bytes,5,opt,name=image_reference,json=imageReference,proto3" json:"image_reference,omitempty"`
 	// The image image_reference resolved to. Unset if it could not be resolved; see resolve_error.
-	Image        *Image `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`
-	ResolveError string `protobuf:"bytes,6,opt,name=resolve_error,json=resolveError,proto3" json:"resolve_error,omitempty"`
+	Image                *Image               `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`
+	ResolveError         string               `protobuf:"bytes,6,opt,name=resolve_error,json=resolveError,proto3" json:"resolve_error,omitempty"`
+	ResolveFailureReason ResolveFailureReason `protobuf:"varint,8,opt,name=resolve_failure_reason,json=resolveFailureReason,proto3,enum=v0s.v1.ResolveFailureReason" json:"resolve_failure_reason,omitempty"`
 	// Present only when ListWorkloadsRequest.overview is supplied.
 	FindingCounts *WorkloadFindingCounts `protobuf:"bytes,7,opt,name=finding_counts,json=findingCounts,proto3" json:"finding_counts,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -780,6 +910,13 @@ func (x *Workload) GetResolveError() string {
 		return x.ResolveError
 	}
 	return ""
+}
+
+func (x *Workload) GetResolveFailureReason() ResolveFailureReason {
+	if x != nil {
+		return x.ResolveFailureReason
+	}
+	return ResolveFailureReason_RESOLVE_FAILURE_REASON_UNSPECIFIED
 }
 
 func (x *Workload) GetFindingCounts() *WorkloadFindingCounts {
@@ -4078,21 +4215,25 @@ var File_v0s_v1_v0s_proto protoreflect.FileDescriptor
 
 const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"\n" +
-	"\x10v0s/v1/v0s.proto\x12\x06v0s.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdd\x01\n" +
+	"\x10v0s/v1/v0s.proto\x12\x06v0s.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe0\x02\n" +
 	"\x05Image\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06digest\x18\x02 \x01(\tR\x06digest\x12+\n" +
 	"\x06status\x18\b \x01(\x0e2\x13.v0s.v1.ImageStatusR\x06status\x12\x14\n" +
-	"\x05error\x18\t \x01(\tR\x05error\x129\n" +
+	"\x05error\x18\t \x01(\tR\x05error\x12A\n" +
+	"\x0efailure_reason\x18\n" +
+	" \x01(\x0e2\x1a.v0s.v1.ImageFailureReasonR\rfailureReason\x12>\n" +
+	"\rnext_fetch_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vnextFetchAt\x129\n" +
 	"\n" +
-	"scanned_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tscannedAtJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x12scanned_db_version\"\x8d\x02\n" +
+	"scanned_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tscannedAtJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x12scanned_db_version\"\xe1\x02\n" +
 	"\bWorkload\x12 \n" +
 	"\venvironment\x18\x01 \x01(\tR\venvironment\x12\x12\n" +
 	"\x04team\x18\x02 \x01(\tR\x04team\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12'\n" +
 	"\x0fimage_reference\x18\x05 \x01(\tR\x0eimageReference\x12#\n" +
 	"\x05image\x18\x04 \x01(\v2\r.v0s.v1.ImageR\x05image\x12#\n" +
-	"\rresolve_error\x18\x06 \x01(\tR\fresolveError\x12D\n" +
+	"\rresolve_error\x18\x06 \x01(\tR\fresolveError\x12R\n" +
+	"\x16resolve_failure_reason\x18\b \x01(\x0e2\x1c.v0s.v1.ResolveFailureReasonR\x14resolveFailureReason\x12D\n" +
 	"\x0efinding_counts\x18\a \x01(\v2\x1d.v0s.v1.WorkloadFindingCountsR\rfindingCounts\"\xee\x03\n" +
 	"\rFindingFilter\x12\x12\n" +
 	"\x04team\x18\f \x01(\tR\x04team\x12 \n" +
@@ -4403,7 +4544,17 @@ const file_v0s_v1_v0s_proto_rawDesc = "" +
 	"\x1dSUPPRESSION_STATE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSUPPRESSION_STATE_NOT_AFFECTED\x10\x01\x12$\n" +
 	" SUPPRESSION_STATE_FALSE_POSITIVE\x10\x02\x12#\n" +
-	"\x1fSUPPRESSION_STATE_ACCEPTED_RISK\x10\x03*\x8f\x01\n" +
+	"\x1fSUPPRESSION_STATE_ACCEPTED_RISK\x10\x03*\xb9\x01\n" +
+	"\x12ImageFailureReason\x12$\n" +
+	" IMAGE_FAILURE_REASON_UNSPECIFIED\x10\x00\x12+\n" +
+	"'IMAGE_FAILURE_REASON_SBOM_FETCH_TIMEOUT\x10\x01\x12*\n" +
+	"&IMAGE_FAILURE_REASON_SBOM_FETCH_FAILED\x10\x02\x12$\n" +
+	" IMAGE_FAILURE_REASON_SCAN_FAILED\x10\x03*\xc1\x01\n" +
+	"\x14ResolveFailureReason\x12&\n" +
+	"\"RESOLVE_FAILURE_REASON_UNSPECIFIED\x10\x00\x12,\n" +
+	"(RESOLVE_FAILURE_REASON_INVALID_REFERENCE\x10\x01\x12)\n" +
+	"%RESOLVE_FAILURE_REASON_LOOKUP_TIMEOUT\x10\x02\x12(\n" +
+	"$RESOLVE_FAILURE_REASON_LOOKUP_FAILED\x10\x03*\x8f\x01\n" +
 	"\x10SuppressedFilter\x12!\n" +
 	"\x1dSUPPRESSED_FILTER_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SUPPRESSED_FILTER_EXCLUDE\x10\x01\x12\x1d\n" +
@@ -4447,167 +4598,172 @@ func file_v0s_v1_v0s_proto_rawDescGZIP() []byte {
 	return file_v0s_v1_v0s_proto_rawDescData
 }
 
-var file_v0s_v1_v0s_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_v0s_v1_v0s_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
 var file_v0s_v1_v0s_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_v0s_v1_v0s_proto_goTypes = []any{
 	(Severity)(0),                          // 0: v0s.v1.Severity
 	(ImageStatus)(0),                       // 1: v0s.v1.ImageStatus
 	(SuppressionState)(0),                  // 2: v0s.v1.SuppressionState
-	(SuppressedFilter)(0),                  // 3: v0s.v1.SuppressedFilter
-	(PageDirection)(0),                     // 4: v0s.v1.PageDirection
-	(ForwardOutcome)(0),                    // 5: v0s.v1.ForwardOutcome
-	(FindingOrderBy_Field)(0),              // 6: v0s.v1.FindingOrderBy.Field
-	(FindingOrderBy_Direction)(0),          // 7: v0s.v1.FindingOrderBy.Direction
-	(VulnerabilityOrderBy_Field)(0),        // 8: v0s.v1.VulnerabilityOrderBy.Field
-	(VulnerabilityOrderBy_Direction)(0),    // 9: v0s.v1.VulnerabilityOrderBy.Direction
-	(CountFindingsRequest_GroupBy)(0),      // 10: v0s.v1.CountFindingsRequest.GroupBy
-	(*Image)(nil),                          // 11: v0s.v1.Image
-	(*Workload)(nil),                       // 12: v0s.v1.Workload
-	(*FindingFilter)(nil),                  // 13: v0s.v1.FindingFilter
-	(*Finding)(nil),                        // 14: v0s.v1.Finding
-	(*Epss)(nil),                           // 15: v0s.v1.Epss
-	(*ListWorkloadsRequest)(nil),           // 16: v0s.v1.ListWorkloadsRequest
-	(*ListWorkloadsResponse)(nil),          // 17: v0s.v1.ListWorkloadsResponse
-	(*WorkloadOverviewOptions)(nil),        // 18: v0s.v1.WorkloadOverviewOptions
-	(*WorkloadFindingCounts)(nil),          // 19: v0s.v1.WorkloadFindingCounts
-	(*VulnerabilitySeverityCounts)(nil),    // 20: v0s.v1.VulnerabilitySeverityCounts
-	(*GetSummaryRequest)(nil),              // 21: v0s.v1.GetSummaryRequest
-	(*BatchGetTeamSummariesRequest)(nil),   // 22: v0s.v1.BatchGetTeamSummariesRequest
-	(*BatchGetTeamSummariesResponse)(nil),  // 23: v0s.v1.BatchGetTeamSummariesResponse
-	(*TeamSummary)(nil),                    // 24: v0s.v1.TeamSummary
-	(*GetSummaryResponse)(nil),             // 25: v0s.v1.GetSummaryResponse
-	(*WorkloadCoverage)(nil),               // 26: v0s.v1.WorkloadCoverage
-	(*PageInfo)(nil),                       // 27: v0s.v1.PageInfo
-	(*ListFindingsRequest)(nil),            // 28: v0s.v1.ListFindingsRequest
-	(*FindingOrderBy)(nil),                 // 29: v0s.v1.FindingOrderBy
-	(*ListFindingsResponse)(nil),           // 30: v0s.v1.ListFindingsResponse
-	(*PackageTypeCount)(nil),               // 31: v0s.v1.PackageTypeCount
-	(*ListVulnerabilitiesRequest)(nil),     // 32: v0s.v1.ListVulnerabilitiesRequest
-	(*VulnerabilityOrderBy)(nil),           // 33: v0s.v1.VulnerabilityOrderBy
-	(*VulnerabilitySummary)(nil),           // 34: v0s.v1.VulnerabilitySummary
-	(*ListVulnerabilitiesResponse)(nil),    // 35: v0s.v1.ListVulnerabilitiesResponse
-	(*CountFindingsRequest)(nil),           // 36: v0s.v1.CountFindingsRequest
-	(*CountFindingsResponse)(nil),          // 37: v0s.v1.CountFindingsResponse
-	(*GetVulnerabilityRequest)(nil),        // 38: v0s.v1.GetVulnerabilityRequest
-	(*GetVulnerabilityResponse)(nil),       // 39: v0s.v1.GetVulnerabilityResponse
-	(*Vulnerability)(nil),                  // 40: v0s.v1.Vulnerability
-	(*SearchComponentsRequest)(nil),        // 41: v0s.v1.SearchComponentsRequest
-	(*SearchComponentsResponse)(nil),       // 42: v0s.v1.SearchComponentsResponse
-	(*ComponentMatch)(nil),                 // 43: v0s.v1.ComponentMatch
-	(*WorkloadRef)(nil),                    // 44: v0s.v1.WorkloadRef
-	(*WorkloadSelector)(nil),               // 45: v0s.v1.WorkloadSelector
-	(*SuppressionKey)(nil),                 // 46: v0s.v1.SuppressionKey
-	(*Suppression)(nil),                    // 47: v0s.v1.Suppression
-	(*NewSuppression)(nil),                 // 48: v0s.v1.NewSuppression
-	(*SetSuppressionsRequest)(nil),         // 49: v0s.v1.SetSuppressionsRequest
-	(*SetSuppressionsResponse)(nil),        // 50: v0s.v1.SetSuppressionsResponse
-	(*DeleteSuppressionsRequest)(nil),      // 51: v0s.v1.DeleteSuppressionsRequest
-	(*DeleteSuppressionsResponse)(nil),     // 52: v0s.v1.DeleteSuppressionsResponse
-	(*ListSuppressionsRequest)(nil),        // 53: v0s.v1.ListSuppressionsRequest
-	(*ListSuppressionsResponse)(nil),       // 54: v0s.v1.ListSuppressionsResponse
-	(*ForwardV13SSuppressionRequest)(nil),  // 55: v0s.v1.ForwardV13sSuppressionRequest
-	(*V13SAssessment)(nil),                 // 56: v0s.v1.V13sAssessment
-	(*ForwardV13SSuppressionResponse)(nil), // 57: v0s.v1.ForwardV13sSuppressionResponse
-	(*CountFindingsResponse_Bucket)(nil),   // 58: v0s.v1.CountFindingsResponse.Bucket
-	(*timestamppb.Timestamp)(nil),          // 59: google.protobuf.Timestamp
+	(ImageFailureReason)(0),                // 3: v0s.v1.ImageFailureReason
+	(ResolveFailureReason)(0),              // 4: v0s.v1.ResolveFailureReason
+	(SuppressedFilter)(0),                  // 5: v0s.v1.SuppressedFilter
+	(PageDirection)(0),                     // 6: v0s.v1.PageDirection
+	(ForwardOutcome)(0),                    // 7: v0s.v1.ForwardOutcome
+	(FindingOrderBy_Field)(0),              // 8: v0s.v1.FindingOrderBy.Field
+	(FindingOrderBy_Direction)(0),          // 9: v0s.v1.FindingOrderBy.Direction
+	(VulnerabilityOrderBy_Field)(0),        // 10: v0s.v1.VulnerabilityOrderBy.Field
+	(VulnerabilityOrderBy_Direction)(0),    // 11: v0s.v1.VulnerabilityOrderBy.Direction
+	(CountFindingsRequest_GroupBy)(0),      // 12: v0s.v1.CountFindingsRequest.GroupBy
+	(*Image)(nil),                          // 13: v0s.v1.Image
+	(*Workload)(nil),                       // 14: v0s.v1.Workload
+	(*FindingFilter)(nil),                  // 15: v0s.v1.FindingFilter
+	(*Finding)(nil),                        // 16: v0s.v1.Finding
+	(*Epss)(nil),                           // 17: v0s.v1.Epss
+	(*ListWorkloadsRequest)(nil),           // 18: v0s.v1.ListWorkloadsRequest
+	(*ListWorkloadsResponse)(nil),          // 19: v0s.v1.ListWorkloadsResponse
+	(*WorkloadOverviewOptions)(nil),        // 20: v0s.v1.WorkloadOverviewOptions
+	(*WorkloadFindingCounts)(nil),          // 21: v0s.v1.WorkloadFindingCounts
+	(*VulnerabilitySeverityCounts)(nil),    // 22: v0s.v1.VulnerabilitySeverityCounts
+	(*GetSummaryRequest)(nil),              // 23: v0s.v1.GetSummaryRequest
+	(*BatchGetTeamSummariesRequest)(nil),   // 24: v0s.v1.BatchGetTeamSummariesRequest
+	(*BatchGetTeamSummariesResponse)(nil),  // 25: v0s.v1.BatchGetTeamSummariesResponse
+	(*TeamSummary)(nil),                    // 26: v0s.v1.TeamSummary
+	(*GetSummaryResponse)(nil),             // 27: v0s.v1.GetSummaryResponse
+	(*WorkloadCoverage)(nil),               // 28: v0s.v1.WorkloadCoverage
+	(*PageInfo)(nil),                       // 29: v0s.v1.PageInfo
+	(*ListFindingsRequest)(nil),            // 30: v0s.v1.ListFindingsRequest
+	(*FindingOrderBy)(nil),                 // 31: v0s.v1.FindingOrderBy
+	(*ListFindingsResponse)(nil),           // 32: v0s.v1.ListFindingsResponse
+	(*PackageTypeCount)(nil),               // 33: v0s.v1.PackageTypeCount
+	(*ListVulnerabilitiesRequest)(nil),     // 34: v0s.v1.ListVulnerabilitiesRequest
+	(*VulnerabilityOrderBy)(nil),           // 35: v0s.v1.VulnerabilityOrderBy
+	(*VulnerabilitySummary)(nil),           // 36: v0s.v1.VulnerabilitySummary
+	(*ListVulnerabilitiesResponse)(nil),    // 37: v0s.v1.ListVulnerabilitiesResponse
+	(*CountFindingsRequest)(nil),           // 38: v0s.v1.CountFindingsRequest
+	(*CountFindingsResponse)(nil),          // 39: v0s.v1.CountFindingsResponse
+	(*GetVulnerabilityRequest)(nil),        // 40: v0s.v1.GetVulnerabilityRequest
+	(*GetVulnerabilityResponse)(nil),       // 41: v0s.v1.GetVulnerabilityResponse
+	(*Vulnerability)(nil),                  // 42: v0s.v1.Vulnerability
+	(*SearchComponentsRequest)(nil),        // 43: v0s.v1.SearchComponentsRequest
+	(*SearchComponentsResponse)(nil),       // 44: v0s.v1.SearchComponentsResponse
+	(*ComponentMatch)(nil),                 // 45: v0s.v1.ComponentMatch
+	(*WorkloadRef)(nil),                    // 46: v0s.v1.WorkloadRef
+	(*WorkloadSelector)(nil),               // 47: v0s.v1.WorkloadSelector
+	(*SuppressionKey)(nil),                 // 48: v0s.v1.SuppressionKey
+	(*Suppression)(nil),                    // 49: v0s.v1.Suppression
+	(*NewSuppression)(nil),                 // 50: v0s.v1.NewSuppression
+	(*SetSuppressionsRequest)(nil),         // 51: v0s.v1.SetSuppressionsRequest
+	(*SetSuppressionsResponse)(nil),        // 52: v0s.v1.SetSuppressionsResponse
+	(*DeleteSuppressionsRequest)(nil),      // 53: v0s.v1.DeleteSuppressionsRequest
+	(*DeleteSuppressionsResponse)(nil),     // 54: v0s.v1.DeleteSuppressionsResponse
+	(*ListSuppressionsRequest)(nil),        // 55: v0s.v1.ListSuppressionsRequest
+	(*ListSuppressionsResponse)(nil),       // 56: v0s.v1.ListSuppressionsResponse
+	(*ForwardV13SSuppressionRequest)(nil),  // 57: v0s.v1.ForwardV13sSuppressionRequest
+	(*V13SAssessment)(nil),                 // 58: v0s.v1.V13sAssessment
+	(*ForwardV13SSuppressionResponse)(nil), // 59: v0s.v1.ForwardV13sSuppressionResponse
+	(*CountFindingsResponse_Bucket)(nil),   // 60: v0s.v1.CountFindingsResponse.Bucket
+	(*timestamppb.Timestamp)(nil),          // 61: google.protobuf.Timestamp
 }
 var file_v0s_v1_v0s_proto_depIdxs = []int32{
 	1,  // 0: v0s.v1.Image.status:type_name -> v0s.v1.ImageStatus
-	59, // 1: v0s.v1.Image.scanned_at:type_name -> google.protobuf.Timestamp
-	11, // 2: v0s.v1.Workload.image:type_name -> v0s.v1.Image
-	19, // 3: v0s.v1.Workload.finding_counts:type_name -> v0s.v1.WorkloadFindingCounts
-	0,  // 4: v0s.v1.FindingFilter.severities:type_name -> v0s.v1.Severity
-	3,  // 5: v0s.v1.FindingFilter.suppressed:type_name -> v0s.v1.SuppressedFilter
-	44, // 6: v0s.v1.Finding.workload:type_name -> v0s.v1.WorkloadRef
-	11, // 7: v0s.v1.Finding.image:type_name -> v0s.v1.Image
-	0,  // 8: v0s.v1.Finding.severity:type_name -> v0s.v1.Severity
-	15, // 9: v0s.v1.Finding.epss:type_name -> v0s.v1.Epss
-	47, // 10: v0s.v1.Finding.suppression:type_name -> v0s.v1.Suppression
-	18, // 11: v0s.v1.ListWorkloadsRequest.overview:type_name -> v0s.v1.WorkloadOverviewOptions
-	45, // 12: v0s.v1.ListWorkloadsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	12, // 13: v0s.v1.ListWorkloadsResponse.workloads:type_name -> v0s.v1.Workload
-	13, // 14: v0s.v1.WorkloadOverviewOptions.finding_filter:type_name -> v0s.v1.FindingFilter
-	20, // 15: v0s.v1.WorkloadFindingCounts.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
-	45, // 16: v0s.v1.GetSummaryRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	13, // 17: v0s.v1.GetSummaryRequest.finding_filter:type_name -> v0s.v1.FindingFilter
-	45, // 18: v0s.v1.BatchGetTeamSummariesRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	13, // 19: v0s.v1.BatchGetTeamSummariesRequest.finding_filter:type_name -> v0s.v1.FindingFilter
-	24, // 20: v0s.v1.BatchGetTeamSummariesResponse.summaries:type_name -> v0s.v1.TeamSummary
-	25, // 21: v0s.v1.TeamSummary.summary:type_name -> v0s.v1.GetSummaryResponse
-	20, // 22: v0s.v1.GetSummaryResponse.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
-	26, // 23: v0s.v1.GetSummaryResponse.coverage:type_name -> v0s.v1.WorkloadCoverage
-	13, // 24: v0s.v1.ListFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
-	29, // 25: v0s.v1.ListFindingsRequest.order_by:type_name -> v0s.v1.FindingOrderBy
-	45, // 26: v0s.v1.ListFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	4,  // 27: v0s.v1.ListFindingsRequest.page_direction:type_name -> v0s.v1.PageDirection
-	6,  // 28: v0s.v1.FindingOrderBy.field:type_name -> v0s.v1.FindingOrderBy.Field
-	7,  // 29: v0s.v1.FindingOrderBy.direction:type_name -> v0s.v1.FindingOrderBy.Direction
-	14, // 30: v0s.v1.ListFindingsResponse.findings:type_name -> v0s.v1.Finding
-	31, // 31: v0s.v1.ListFindingsResponse.package_type_counts:type_name -> v0s.v1.PackageTypeCount
-	27, // 32: v0s.v1.ListFindingsResponse.page_info:type_name -> v0s.v1.PageInfo
-	13, // 33: v0s.v1.ListVulnerabilitiesRequest.filter:type_name -> v0s.v1.FindingFilter
-	33, // 34: v0s.v1.ListVulnerabilitiesRequest.order_by:type_name -> v0s.v1.VulnerabilityOrderBy
-	45, // 35: v0s.v1.ListVulnerabilitiesRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	4,  // 36: v0s.v1.ListVulnerabilitiesRequest.page_direction:type_name -> v0s.v1.PageDirection
-	8,  // 37: v0s.v1.VulnerabilityOrderBy.field:type_name -> v0s.v1.VulnerabilityOrderBy.Field
-	9,  // 38: v0s.v1.VulnerabilityOrderBy.direction:type_name -> v0s.v1.VulnerabilityOrderBy.Direction
-	0,  // 39: v0s.v1.VulnerabilitySummary.severity:type_name -> v0s.v1.Severity
-	34, // 40: v0s.v1.ListVulnerabilitiesResponse.vulnerabilities:type_name -> v0s.v1.VulnerabilitySummary
-	27, // 41: v0s.v1.ListVulnerabilitiesResponse.page_info:type_name -> v0s.v1.PageInfo
-	13, // 42: v0s.v1.CountFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
-	10, // 43: v0s.v1.CountFindingsRequest.group_by:type_name -> v0s.v1.CountFindingsRequest.GroupBy
-	45, // 44: v0s.v1.CountFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
-	58, // 45: v0s.v1.CountFindingsResponse.buckets:type_name -> v0s.v1.CountFindingsResponse.Bucket
-	40, // 46: v0s.v1.GetVulnerabilityResponse.vulnerability:type_name -> v0s.v1.Vulnerability
-	15, // 47: v0s.v1.Vulnerability.epss:type_name -> v0s.v1.Epss
-	43, // 48: v0s.v1.SearchComponentsResponse.matches:type_name -> v0s.v1.ComponentMatch
-	11, // 49: v0s.v1.ComponentMatch.image:type_name -> v0s.v1.Image
-	44, // 50: v0s.v1.ComponentMatch.workloads:type_name -> v0s.v1.WorkloadRef
-	44, // 51: v0s.v1.WorkloadSelector.workloads:type_name -> v0s.v1.WorkloadRef
-	2,  // 52: v0s.v1.Suppression.state:type_name -> v0s.v1.SuppressionState
-	59, // 53: v0s.v1.Suppression.updated_at:type_name -> google.protobuf.Timestamp
-	46, // 54: v0s.v1.NewSuppression.key:type_name -> v0s.v1.SuppressionKey
-	2,  // 55: v0s.v1.NewSuppression.state:type_name -> v0s.v1.SuppressionState
-	48, // 56: v0s.v1.SetSuppressionsRequest.suppressions:type_name -> v0s.v1.NewSuppression
-	47, // 57: v0s.v1.SetSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
-	46, // 58: v0s.v1.DeleteSuppressionsRequest.keys:type_name -> v0s.v1.SuppressionKey
-	47, // 59: v0s.v1.DeleteSuppressionsResponse.deleted:type_name -> v0s.v1.Suppression
-	4,  // 60: v0s.v1.ListSuppressionsRequest.page_direction:type_name -> v0s.v1.PageDirection
-	47, // 61: v0s.v1.ListSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
-	27, // 62: v0s.v1.ListSuppressionsResponse.page_info:type_name -> v0s.v1.PageInfo
-	56, // 63: v0s.v1.ForwardV13sSuppressionRequest.assessment:type_name -> v0s.v1.V13sAssessment
-	2,  // 64: v0s.v1.V13sAssessment.state:type_name -> v0s.v1.SuppressionState
-	59, // 65: v0s.v1.V13sAssessment.updated_at:type_name -> google.protobuf.Timestamp
-	5,  // 66: v0s.v1.ForwardV13sSuppressionResponse.outcome:type_name -> v0s.v1.ForwardOutcome
-	16, // 67: v0s.v1.VulnerabilityService.ListWorkloads:input_type -> v0s.v1.ListWorkloadsRequest
-	28, // 68: v0s.v1.VulnerabilityService.ListFindings:input_type -> v0s.v1.ListFindingsRequest
-	32, // 69: v0s.v1.VulnerabilityService.ListVulnerabilities:input_type -> v0s.v1.ListVulnerabilitiesRequest
-	36, // 70: v0s.v1.VulnerabilityService.CountFindings:input_type -> v0s.v1.CountFindingsRequest
-	21, // 71: v0s.v1.VulnerabilityService.GetSummary:input_type -> v0s.v1.GetSummaryRequest
-	22, // 72: v0s.v1.VulnerabilityService.BatchGetTeamSummaries:input_type -> v0s.v1.BatchGetTeamSummariesRequest
-	38, // 73: v0s.v1.VulnerabilityService.GetVulnerability:input_type -> v0s.v1.GetVulnerabilityRequest
-	41, // 74: v0s.v1.VulnerabilityService.SearchComponents:input_type -> v0s.v1.SearchComponentsRequest
-	49, // 75: v0s.v1.SuppressionService.SetSuppressions:input_type -> v0s.v1.SetSuppressionsRequest
-	51, // 76: v0s.v1.SuppressionService.DeleteSuppressions:input_type -> v0s.v1.DeleteSuppressionsRequest
-	53, // 77: v0s.v1.SuppressionService.ListSuppressions:input_type -> v0s.v1.ListSuppressionsRequest
-	55, // 78: v0s.v1.SuppressionService.ForwardV13sSuppression:input_type -> v0s.v1.ForwardV13sSuppressionRequest
-	17, // 79: v0s.v1.VulnerabilityService.ListWorkloads:output_type -> v0s.v1.ListWorkloadsResponse
-	30, // 80: v0s.v1.VulnerabilityService.ListFindings:output_type -> v0s.v1.ListFindingsResponse
-	35, // 81: v0s.v1.VulnerabilityService.ListVulnerabilities:output_type -> v0s.v1.ListVulnerabilitiesResponse
-	37, // 82: v0s.v1.VulnerabilityService.CountFindings:output_type -> v0s.v1.CountFindingsResponse
-	25, // 83: v0s.v1.VulnerabilityService.GetSummary:output_type -> v0s.v1.GetSummaryResponse
-	23, // 84: v0s.v1.VulnerabilityService.BatchGetTeamSummaries:output_type -> v0s.v1.BatchGetTeamSummariesResponse
-	39, // 85: v0s.v1.VulnerabilityService.GetVulnerability:output_type -> v0s.v1.GetVulnerabilityResponse
-	42, // 86: v0s.v1.VulnerabilityService.SearchComponents:output_type -> v0s.v1.SearchComponentsResponse
-	50, // 87: v0s.v1.SuppressionService.SetSuppressions:output_type -> v0s.v1.SetSuppressionsResponse
-	52, // 88: v0s.v1.SuppressionService.DeleteSuppressions:output_type -> v0s.v1.DeleteSuppressionsResponse
-	54, // 89: v0s.v1.SuppressionService.ListSuppressions:output_type -> v0s.v1.ListSuppressionsResponse
-	57, // 90: v0s.v1.SuppressionService.ForwardV13sSuppression:output_type -> v0s.v1.ForwardV13sSuppressionResponse
-	79, // [79:91] is the sub-list for method output_type
-	67, // [67:79] is the sub-list for method input_type
-	67, // [67:67] is the sub-list for extension type_name
-	67, // [67:67] is the sub-list for extension extendee
-	0,  // [0:67] is the sub-list for field type_name
+	3,  // 1: v0s.v1.Image.failure_reason:type_name -> v0s.v1.ImageFailureReason
+	61, // 2: v0s.v1.Image.next_fetch_at:type_name -> google.protobuf.Timestamp
+	61, // 3: v0s.v1.Image.scanned_at:type_name -> google.protobuf.Timestamp
+	13, // 4: v0s.v1.Workload.image:type_name -> v0s.v1.Image
+	4,  // 5: v0s.v1.Workload.resolve_failure_reason:type_name -> v0s.v1.ResolveFailureReason
+	21, // 6: v0s.v1.Workload.finding_counts:type_name -> v0s.v1.WorkloadFindingCounts
+	0,  // 7: v0s.v1.FindingFilter.severities:type_name -> v0s.v1.Severity
+	5,  // 8: v0s.v1.FindingFilter.suppressed:type_name -> v0s.v1.SuppressedFilter
+	46, // 9: v0s.v1.Finding.workload:type_name -> v0s.v1.WorkloadRef
+	13, // 10: v0s.v1.Finding.image:type_name -> v0s.v1.Image
+	0,  // 11: v0s.v1.Finding.severity:type_name -> v0s.v1.Severity
+	17, // 12: v0s.v1.Finding.epss:type_name -> v0s.v1.Epss
+	49, // 13: v0s.v1.Finding.suppression:type_name -> v0s.v1.Suppression
+	20, // 14: v0s.v1.ListWorkloadsRequest.overview:type_name -> v0s.v1.WorkloadOverviewOptions
+	47, // 15: v0s.v1.ListWorkloadsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	14, // 16: v0s.v1.ListWorkloadsResponse.workloads:type_name -> v0s.v1.Workload
+	15, // 17: v0s.v1.WorkloadOverviewOptions.finding_filter:type_name -> v0s.v1.FindingFilter
+	22, // 18: v0s.v1.WorkloadFindingCounts.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
+	47, // 19: v0s.v1.GetSummaryRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	15, // 20: v0s.v1.GetSummaryRequest.finding_filter:type_name -> v0s.v1.FindingFilter
+	47, // 21: v0s.v1.BatchGetTeamSummariesRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	15, // 22: v0s.v1.BatchGetTeamSummariesRequest.finding_filter:type_name -> v0s.v1.FindingFilter
+	26, // 23: v0s.v1.BatchGetTeamSummariesResponse.summaries:type_name -> v0s.v1.TeamSummary
+	27, // 24: v0s.v1.TeamSummary.summary:type_name -> v0s.v1.GetSummaryResponse
+	22, // 25: v0s.v1.GetSummaryResponse.severity_counts:type_name -> v0s.v1.VulnerabilitySeverityCounts
+	28, // 26: v0s.v1.GetSummaryResponse.coverage:type_name -> v0s.v1.WorkloadCoverage
+	15, // 27: v0s.v1.ListFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
+	31, // 28: v0s.v1.ListFindingsRequest.order_by:type_name -> v0s.v1.FindingOrderBy
+	47, // 29: v0s.v1.ListFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	6,  // 30: v0s.v1.ListFindingsRequest.page_direction:type_name -> v0s.v1.PageDirection
+	8,  // 31: v0s.v1.FindingOrderBy.field:type_name -> v0s.v1.FindingOrderBy.Field
+	9,  // 32: v0s.v1.FindingOrderBy.direction:type_name -> v0s.v1.FindingOrderBy.Direction
+	16, // 33: v0s.v1.ListFindingsResponse.findings:type_name -> v0s.v1.Finding
+	33, // 34: v0s.v1.ListFindingsResponse.package_type_counts:type_name -> v0s.v1.PackageTypeCount
+	29, // 35: v0s.v1.ListFindingsResponse.page_info:type_name -> v0s.v1.PageInfo
+	15, // 36: v0s.v1.ListVulnerabilitiesRequest.filter:type_name -> v0s.v1.FindingFilter
+	35, // 37: v0s.v1.ListVulnerabilitiesRequest.order_by:type_name -> v0s.v1.VulnerabilityOrderBy
+	47, // 38: v0s.v1.ListVulnerabilitiesRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	6,  // 39: v0s.v1.ListVulnerabilitiesRequest.page_direction:type_name -> v0s.v1.PageDirection
+	10, // 40: v0s.v1.VulnerabilityOrderBy.field:type_name -> v0s.v1.VulnerabilityOrderBy.Field
+	11, // 41: v0s.v1.VulnerabilityOrderBy.direction:type_name -> v0s.v1.VulnerabilityOrderBy.Direction
+	0,  // 42: v0s.v1.VulnerabilitySummary.severity:type_name -> v0s.v1.Severity
+	36, // 43: v0s.v1.ListVulnerabilitiesResponse.vulnerabilities:type_name -> v0s.v1.VulnerabilitySummary
+	29, // 44: v0s.v1.ListVulnerabilitiesResponse.page_info:type_name -> v0s.v1.PageInfo
+	15, // 45: v0s.v1.CountFindingsRequest.filter:type_name -> v0s.v1.FindingFilter
+	12, // 46: v0s.v1.CountFindingsRequest.group_by:type_name -> v0s.v1.CountFindingsRequest.GroupBy
+	47, // 47: v0s.v1.CountFindingsRequest.workload_selector:type_name -> v0s.v1.WorkloadSelector
+	60, // 48: v0s.v1.CountFindingsResponse.buckets:type_name -> v0s.v1.CountFindingsResponse.Bucket
+	42, // 49: v0s.v1.GetVulnerabilityResponse.vulnerability:type_name -> v0s.v1.Vulnerability
+	17, // 50: v0s.v1.Vulnerability.epss:type_name -> v0s.v1.Epss
+	45, // 51: v0s.v1.SearchComponentsResponse.matches:type_name -> v0s.v1.ComponentMatch
+	13, // 52: v0s.v1.ComponentMatch.image:type_name -> v0s.v1.Image
+	46, // 53: v0s.v1.ComponentMatch.workloads:type_name -> v0s.v1.WorkloadRef
+	46, // 54: v0s.v1.WorkloadSelector.workloads:type_name -> v0s.v1.WorkloadRef
+	2,  // 55: v0s.v1.Suppression.state:type_name -> v0s.v1.SuppressionState
+	61, // 56: v0s.v1.Suppression.updated_at:type_name -> google.protobuf.Timestamp
+	48, // 57: v0s.v1.NewSuppression.key:type_name -> v0s.v1.SuppressionKey
+	2,  // 58: v0s.v1.NewSuppression.state:type_name -> v0s.v1.SuppressionState
+	50, // 59: v0s.v1.SetSuppressionsRequest.suppressions:type_name -> v0s.v1.NewSuppression
+	49, // 60: v0s.v1.SetSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
+	48, // 61: v0s.v1.DeleteSuppressionsRequest.keys:type_name -> v0s.v1.SuppressionKey
+	49, // 62: v0s.v1.DeleteSuppressionsResponse.deleted:type_name -> v0s.v1.Suppression
+	6,  // 63: v0s.v1.ListSuppressionsRequest.page_direction:type_name -> v0s.v1.PageDirection
+	49, // 64: v0s.v1.ListSuppressionsResponse.suppressions:type_name -> v0s.v1.Suppression
+	29, // 65: v0s.v1.ListSuppressionsResponse.page_info:type_name -> v0s.v1.PageInfo
+	58, // 66: v0s.v1.ForwardV13sSuppressionRequest.assessment:type_name -> v0s.v1.V13sAssessment
+	2,  // 67: v0s.v1.V13sAssessment.state:type_name -> v0s.v1.SuppressionState
+	61, // 68: v0s.v1.V13sAssessment.updated_at:type_name -> google.protobuf.Timestamp
+	7,  // 69: v0s.v1.ForwardV13sSuppressionResponse.outcome:type_name -> v0s.v1.ForwardOutcome
+	18, // 70: v0s.v1.VulnerabilityService.ListWorkloads:input_type -> v0s.v1.ListWorkloadsRequest
+	30, // 71: v0s.v1.VulnerabilityService.ListFindings:input_type -> v0s.v1.ListFindingsRequest
+	34, // 72: v0s.v1.VulnerabilityService.ListVulnerabilities:input_type -> v0s.v1.ListVulnerabilitiesRequest
+	38, // 73: v0s.v1.VulnerabilityService.CountFindings:input_type -> v0s.v1.CountFindingsRequest
+	23, // 74: v0s.v1.VulnerabilityService.GetSummary:input_type -> v0s.v1.GetSummaryRequest
+	24, // 75: v0s.v1.VulnerabilityService.BatchGetTeamSummaries:input_type -> v0s.v1.BatchGetTeamSummariesRequest
+	40, // 76: v0s.v1.VulnerabilityService.GetVulnerability:input_type -> v0s.v1.GetVulnerabilityRequest
+	43, // 77: v0s.v1.VulnerabilityService.SearchComponents:input_type -> v0s.v1.SearchComponentsRequest
+	51, // 78: v0s.v1.SuppressionService.SetSuppressions:input_type -> v0s.v1.SetSuppressionsRequest
+	53, // 79: v0s.v1.SuppressionService.DeleteSuppressions:input_type -> v0s.v1.DeleteSuppressionsRequest
+	55, // 80: v0s.v1.SuppressionService.ListSuppressions:input_type -> v0s.v1.ListSuppressionsRequest
+	57, // 81: v0s.v1.SuppressionService.ForwardV13sSuppression:input_type -> v0s.v1.ForwardV13sSuppressionRequest
+	19, // 82: v0s.v1.VulnerabilityService.ListWorkloads:output_type -> v0s.v1.ListWorkloadsResponse
+	32, // 83: v0s.v1.VulnerabilityService.ListFindings:output_type -> v0s.v1.ListFindingsResponse
+	37, // 84: v0s.v1.VulnerabilityService.ListVulnerabilities:output_type -> v0s.v1.ListVulnerabilitiesResponse
+	39, // 85: v0s.v1.VulnerabilityService.CountFindings:output_type -> v0s.v1.CountFindingsResponse
+	27, // 86: v0s.v1.VulnerabilityService.GetSummary:output_type -> v0s.v1.GetSummaryResponse
+	25, // 87: v0s.v1.VulnerabilityService.BatchGetTeamSummaries:output_type -> v0s.v1.BatchGetTeamSummariesResponse
+	41, // 88: v0s.v1.VulnerabilityService.GetVulnerability:output_type -> v0s.v1.GetVulnerabilityResponse
+	44, // 89: v0s.v1.VulnerabilityService.SearchComponents:output_type -> v0s.v1.SearchComponentsResponse
+	52, // 90: v0s.v1.SuppressionService.SetSuppressions:output_type -> v0s.v1.SetSuppressionsResponse
+	54, // 91: v0s.v1.SuppressionService.DeleteSuppressions:output_type -> v0s.v1.DeleteSuppressionsResponse
+	56, // 92: v0s.v1.SuppressionService.ListSuppressions:output_type -> v0s.v1.ListSuppressionsResponse
+	59, // 93: v0s.v1.SuppressionService.ForwardV13sSuppression:output_type -> v0s.v1.ForwardV13sSuppressionResponse
+	82, // [82:94] is the sub-list for method output_type
+	70, // [70:82] is the sub-list for method input_type
+	70, // [70:70] is the sub-list for extension type_name
+	70, // [70:70] is the sub-list for extension extendee
+	0,  // [0:70] is the sub-list for field type_name
 }
 
 func init() { file_v0s_v1_v0s_proto_init() }
@@ -4622,7 +4778,7 @@ func file_v0s_v1_v0s_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_v0s_v1_v0s_proto_rawDesc), len(file_v0s_v1_v0s_proto_rawDesc)),
-			NumEnums:      11,
+			NumEnums:      13,
 			NumMessages:   48,
 			NumExtensions: 0,
 			NumServices:   2,
