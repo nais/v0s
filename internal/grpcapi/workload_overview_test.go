@@ -27,6 +27,7 @@ func newWorkloadOverviewServer(t *testing.T) *grpcapi.Server {
 			('repo/failed', 'failed', 'failed', NULL, NULL, 'fetch failed'),
 			('repo/missing', 'missing', 'missing', NULL, NULL, 'no attestation'),
 			('repo/pending', 'pending', 'pending', NULL, NULL, '');
+		UPDATE images SET sbom_next_attempt_at = '2026-01-03 12:00:00+00' WHERE sbom_state = 'failed';
 		INSERT INTO workloads (environment, team, name, image_reference, image_id)
 		SELECT 'dev', 'team', substring(name from 6), name || ':1', id FROM images WHERE name <> 'repo/app';
 		INSERT INTO workloads (environment, team, name, image_reference, resolve_error)
@@ -82,7 +83,7 @@ func TestWorkloadOverviewContract(t *testing.T) {
 						t.Fatal(w)
 					}
 				case "failed":
-					if w.GetImage().GetStatus() != v0sv1.ImageStatus_IMAGE_STATUS_FAILED || w.GetImage().GetError() != "fetch failed" {
+					if w.GetImage().GetStatus() != v0sv1.ImageStatus_IMAGE_STATUS_FAILED || w.GetImage().GetError() != "Could not fetch the SBOM. Another fetch can start at or after 2026-01-03 12:00:00 UTC." {
 						t.Fatal(w)
 					}
 				case "missing":
@@ -94,7 +95,7 @@ func TestWorkloadOverviewContract(t *testing.T) {
 						t.Fatal(w)
 					}
 				case "unresolved":
-					if w.GetImage() != nil || w.GetResolveError() != "tag not found" {
+					if w.GetImage() != nil || w.GetResolveError() != "Could not resolve the image reference." {
 						t.Fatal(w)
 					}
 				}

@@ -122,8 +122,7 @@ func (s *Server) ListWorkloads(ctx context.Context, req *v0sv1.ListWorkloadsRequ
 func workloadToProto(w database.Workload) *v0sv1.Workload {
 	pw := &v0sv1.Workload{
 		Environment: w.Environment, Team: w.Team, Name: w.Name, ImageReference: w.ImageReference,
-		ResolveError:         w.ResolveError,
-		ResolveFailureReason: enumValue[v0sv1.ResolveFailureReason](v0sv1.ResolveFailureReason_value, "RESOLVE_FAILURE_REASON_", string(w.ResolveFailureReason)),
+		ResolveError: resolveErrorMessage(w),
 	}
 	if w.Image != nil {
 		pw.Image = imageToProto(*w.Image)
@@ -345,14 +344,53 @@ func findingFilter(f *v0sv1.FindingFilter, selector *v0sv1.WorkloadSelector) (da
 
 func imageToProto(img v0s.Image) *v0sv1.Image {
 	return &v0sv1.Image{
-		Name:          img.Name,
-		Digest:        img.Digest,
-		Status:        enumValue[v0sv1.ImageStatus](v0sv1.ImageStatus_value, "IMAGE_STATUS_", string(img.Status())),
-		Error:         img.Error,
-		FailureReason: enumValue[v0sv1.ImageFailureReason](v0sv1.ImageFailureReason_value, "IMAGE_FAILURE_REASON_", string(img.FailureReason)),
-		NextFetchAt:   timestamp(img.NextFetchAt),
-		ScannedAt:     timestamp(img.ScannedAt),
+		Name:      img.Name,
+		Digest:    img.Digest,
+		Status:    enumValue[v0sv1.ImageStatus](v0sv1.ImageStatus_value, "IMAGE_STATUS_", string(img.Status())),
+		Error:     imageErrorMessage(img),
+		ScannedAt: timestamp(img.ScannedAt),
 	}
+}
+
+func resolveErrorMessage(w database.Workload) string {
+	switch w.ResolveFailureReason {
+	case v0s.ResolveFailureInvalidReference:
+		return "The workload has no valid image reference."
+	case v0s.ResolveFailureLookupTimeout:
+		return "The image registry did not respond in time."
+	default:
+		if w.ResolveError != "" {
+			return "Could not resolve the image reference."
+		}
+		return ""
+	}
+}
+
+func imageErrorMessage(img v0s.Image) string {
+	var message string
+	switch img.SBOMState {
+	case v0s.SBOMMissing:
+		message = "No SBOM attestation signed by a trusted identity was found."
+	case v0s.SBOMFailed:
+		message = "Could not fetch the SBOM."
+		if img.FailureReason == v0s.ImageFailureSBOMFetchTimeout {
+			message = "Timed out while fetching the SBOM."
+		}
+	case v0s.SBOMFetched:
+		if img.Error == "" {
+			return ""
+		}
+		if !img.ScannedAt.IsZero() {
+			return "The latest scan failed. Findings are from the last successful scan."
+		}
+		return "Could not scan the image."
+	default:
+		return ""
+	}
+	if !img.NextFetchAt.IsZero() {
+		message += " Another fetch can start at or after " + img.NextFetchAt.UTC().Format("2006-01-02 15:04:05 UTC") + "."
+	}
+	return message
 }
 
 func severityToProto(s v0s.Severity) v0sv1.Severity {

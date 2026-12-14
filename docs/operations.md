@@ -187,7 +187,7 @@ scores at the source. Clients that used the removed field must update to the
 `github.com/nais/v0s/api` client and stop expecting scores.
 Finding filters use `vulnerability_ids` for both single and multiple IDs or
 aliases; there is no separate singular filter.
-Removed protobuf field numbers and names are reserved, not reused.
+The removed field numbers and names from that contract remain reserved.
 
 Migration 0003 drops the score column. The Deployment already stops the old
 server before running migrations. Do not roll back to a binary that expects the
@@ -384,9 +384,10 @@ OOMs, database replication and recovery.
   attestations and signing-policy changes are checked sooner. Existing recorded
   retry times are unchanged by upgrades or restarts. Shutdown cancellation
   leaves the image due without recording a failure.
-- The API returns `failureReason` and `nextFetchAt` on images and
-  `resolveFailureReason` on workloads, so clients can explain a failure without
-  parsing `error` or `resolveError`, which keep the raw cause.
+- The API exposes user-facing messages as image `error` or workload `resolveError`.
+  An image message can include the earliest time in UTC that another SBOM fetch
+  can start. It does not promise that the fetch will start at that time. Raw
+  errors and failure codes stay internal to v0s.
 - Failed loops retry after the shorter of their normal interval and 5 minutes.
 - A recorded scan failure is not retried until a newer DB is loaded. Previous
   findings are kept; an already scanned image stays `SCANNED` with an error.
