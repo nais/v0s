@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"time"
+	_ "time/tzdata" // The scratch runtime image does not contain zoneinfo.
 
 	v0sv1 "github.com/nais/v0s/api/v0s/v1"
 	"github.com/nais/v0s/internal/database"
@@ -366,6 +367,14 @@ func resolveErrorMessage(w database.Workload) string {
 	}
 }
 
+var sbomRetryLocation = func() *time.Location {
+	loc, err := time.LoadLocation("Europe/Oslo")
+	if err != nil {
+		return time.UTC
+	}
+	return loc
+}()
+
 func imageErrorMessage(img v0s.Image) string {
 	var message string
 	switch img.SBOMState {
@@ -388,7 +397,7 @@ func imageErrorMessage(img v0s.Image) string {
 		return ""
 	}
 	if !img.NextFetchAt.IsZero() {
-		message += " Another fetch can start at or after " + img.NextFetchAt.UTC().Format("2006-01-02 15:04:05 UTC") + "."
+		message += " Another fetch can start at or after " + img.NextFetchAt.In(sbomRetryLocation).Format("2006-01-02 15:04 MST") + "."
 	}
 	return message
 }

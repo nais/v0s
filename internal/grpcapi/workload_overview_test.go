@@ -83,7 +83,7 @@ func TestWorkloadOverviewContract(t *testing.T) {
 						t.Fatal(w)
 					}
 				case "failed":
-					if w.GetImage().GetStatus() != v0sv1.ImageStatus_IMAGE_STATUS_FAILED || w.GetImage().GetError() != "Could not fetch the SBOM. Another fetch can start at or after 2026-01-03 12:00:00 UTC." {
+					if w.GetImage().GetStatus() != v0sv1.ImageStatus_IMAGE_STATUS_FAILED || w.GetImage().GetError() != "Could not fetch the SBOM. Another fetch can start at or after 2026-01-03 13:00 CET." {
 						t.Fatal(w)
 					}
 				case "missing":

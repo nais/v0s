@@ -385,8 +385,9 @@ OOMs, database replication and recovery.
   retry times are unchanged by upgrades or restarts. Shutdown cancellation
   leaves the image due without recording a failure.
 - The API exposes user-facing messages as image `error` or workload `resolveError`.
-  An image message can include the earliest time in UTC that another SBOM fetch
-  can start. It does not promise that the fetch will start at that time. Raw
+  An image message can include the earliest time that another SBOM fetch can
+  start, shown in Norwegian local time (`Europe/Oslo`, CET or CEST) without
+  seconds. It does not promise that the fetch will start at that time. Raw
   errors and failure codes stay internal to v0s.
 - Failed loops retry after the shorter of their normal interval and 5 minutes.
 - A recorded scan failure is not retried until a newer DB is loaded. Previous

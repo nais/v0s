@@ -26,19 +26,20 @@ func TestCoverageErrorsToProto(t *testing.T) {
 		})
 	}
 
-	next := time.Date(2026, 12, 14, 15, 30, 0, 0, time.FixedZone("CET", 3600))
+	winterRetry := time.Date(2026, 12, 14, 13, 53, 53, 0, time.UTC)
+	summerRetry := time.Date(2026, 7, 14, 13, 53, 53, 0, time.UTC)
 	for _, tt := range []struct {
 		name  string
 		image v0s.Image
 		want  string
 	}{
 		{"pending", v0s.Image{SBOMState: v0s.SBOMPending}, ""},
-		{"scanned", v0s.Image{SBOMState: v0s.SBOMFetched, ScannedAt: next}, ""},
-		{"fetch timeout", v0s.Image{SBOMState: v0s.SBOMFailed, FailureReason: v0s.ImageFailureSBOMFetchTimeout, NextFetchAt: next}, "Timed out while fetching the SBOM. Another fetch can start at or after 2026-12-14 14:30:00 UTC."},
+		{"scanned", v0s.Image{SBOMState: v0s.SBOMFetched, ScannedAt: winterRetry}, ""},
+		{"fetch timeout in winter", v0s.Image{SBOMState: v0s.SBOMFailed, FailureReason: v0s.ImageFailureSBOMFetchTimeout, NextFetchAt: winterRetry}, "Timed out while fetching the SBOM. Another fetch can start at or after 2026-12-14 14:53 CET."},
 		{"fetch failure", v0s.Image{SBOMState: v0s.SBOMFailed, Error: "internal registry URL"}, "Could not fetch the SBOM."},
-		{"missing attestation", v0s.Image{SBOMState: v0s.SBOMMissing, NextFetchAt: next}, "No SBOM attestation signed by a trusted identity was found. Another fetch can start at or after 2026-12-14 14:30:00 UTC."},
-		{"scan failure", v0s.Image{SBOMState: v0s.SBOMFetched, Error: "internal scan details", NextFetchAt: next}, "Could not scan the image."},
-		{"rescan failure", v0s.Image{SBOMState: v0s.SBOMFetched, Error: "internal scan details", ScannedAt: next}, "The latest scan failed. Findings are from the last successful scan."},
+		{"missing attestation in summer", v0s.Image{SBOMState: v0s.SBOMMissing, NextFetchAt: summerRetry}, "No SBOM attestation signed by a trusted identity was found. Another fetch can start at or after 2026-07-14 15:53 CEST."},
+		{"scan failure", v0s.Image{SBOMState: v0s.SBOMFetched, Error: "internal scan details", NextFetchAt: winterRetry}, "Could not scan the image."},
+		{"rescan failure", v0s.Image{SBOMState: v0s.SBOMFetched, Error: "internal scan details", ScannedAt: winterRetry}, "The latest scan failed. Findings are from the last successful scan."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := imageToProto(tt.image).GetError(); got != tt.want {
